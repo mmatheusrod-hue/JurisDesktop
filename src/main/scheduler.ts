@@ -1,0 +1,76 @@
+// Serviço local de alertas: verifica prazos, tarefas e compromissos e dispara notificações do Windows.
+import { Notification } from 'electron'
+import type { AppContext } from './context'
+import { all } from './db'
+import { buildAlerts, type AlertDeadline, type AlertTask, type AlertEvent } from '../shared/alerts'
+import { todayLocal, addDays } from '../shared/dates'
+import { formatCnj } from '../shared/cnj'
+import { insertAlerts, markAlertsNotified } from './store/prazos'
+import { getSetting } from './store/core'
+import { log } from './services/logger'
+
+export function runAlertCheck(ctx: AppContext, now: Date = new Date()) {
+  const db = ctx.db
+  const today = todayLocal(now)
+  const deadlines = all<AlertDeadline>(
+    db,
+    `SELECT d.id, d.titulo, p.numero_cnj, d.data_vencimento, d.vencimento_confirmado, d.status
+     FROM deadlines d JOIN processes p ON p.id = d.process_id WHERE d.status = 'pendente'`
+  ).map((d) => ({ ...d, numero_cnj: formatCnj(d.numero_cnj) }))
+  const tasks = all<AlertTask>(db, "SELECT id, titulo, data_limite, status FROM tasks WHERE status IN ('aberta','em_andamento') AND data_limite IS NOT NULL")
+  const events = all<AlertEvent>(db, 'SELECT id, titulo, inicio, lembrete_min, dia_inteiro FROM events WHERE substr(inicio,1,10) BETWEEN :a AND :b', {
+    a: today,
+    b: addDays(today, 1)
+  })
+  const cands = buildAlerts({ now, today, deadlines, tasks, events })
+  const inserted = insertAlerts(db, cands)
+  if (!inserted.length) return { novos: 0 }
+
+  const enabled = getSetting(db, 'notificacoes.ativas', true)
+  if (enabled) {
+    const toNotify = inserted.length > 4
+      ? [{ titulo: `${inserted.length} novos alertas no Juris Desktop`, mensagem: inserted.slice(0, 3).map((a) => a.titulo).join(' • ') + ' …', nivel: 'critico' }]
+      : inserted.map((a) => ({ titulo: a.titulo, mensagem: a.mensagem, nivel: a.nivel }))
+    for (const n of toNotify) notify(ctx, n.titulo, n.mensagem, n.nivel === 'critico')
+  }
+  markAlertsNotified(db, inserted.map((a) => a.id))
+  ctx.emit('alerts-changed', { novos: inserted.length })
+  log('info', `Alertas gerados: ${inserted.length}`)
+  return { novos: inserted.length }
+}
+
+export function notify(ctx: AppContext, title: string, body: string, critical = false) {
+  ctx.notifications.push({ at: new Date().toISOString(), title, body })
+  if (ctx.notifications.length > 200) ctx.notifications.shift()
+  try {
+    if (!Notification.isSupported()) return
+    const n = new Notification({ title, body, timeoutType: critical ? 'never' : 'default', urgency: critical ? 'critical' : 'normal' })
+    n.on('click', () => {
+      if (ctx.win) {
+        if (ctx.win.isMinimized()) ctx.win.restore()
+        ctx.win.show()
+        ctx.win.focus()
+        ctx.emit('navigate', { page: 'alertas' })
+      }
+    })
+    n.show()
+  } catch (e) {
+    log('warn', 'Falha ao exibir notificação', e)
+  }
+}
+
+export function startScheduler(ctx: AppContext): () => void {
+  const tick = () => {
+    try {
+      runAlertCheck(ctx)
+    } catch (e) {
+      log('error', 'Falha na verificação de alertas', e)
+    }
+  }
+  const first = setTimeout(tick, 3000)
+  const interval = setInterval(tick, 5 * 60 * 1000)
+  return () => {
+    clearTimeout(first)
+    clearInterval(interval)
+  }
+}

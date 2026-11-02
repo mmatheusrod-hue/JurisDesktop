@@ -1,0 +1,25 @@
+# Dependências e builds
+node_modules/
+out/
+dist/
+*.log
+.vite/
+
+# Dados locais e sensíveis — NUNCA versionar
+*.db
+*.db-wal
+*.db-shm
+*.jdbackup
+.env
+.env.*
+secrets/
+dados-reais/
+test-results/
+tests/e2e/.tmp/
+tests/e2e/screenshots/*.png
+!tests/e2e/screenshots/.gitkeep
+
+# Sistema
+Thumbs.db
+desktop.ini
+.DS_Store

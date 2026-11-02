@@ -1,0 +1,25 @@
+// Empacota o processo principal e o preload do Electron com esbuild.
+import { build } from 'esbuild'
+import { readFileSync, existsSync, mkdirSync, copyFileSync } from 'node:fs'
+
+const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+
+const common = {
+  bundle: true,
+  platform: 'node',
+  target: 'node22',
+  format: 'cjs',
+  sourcemap: 'linked',
+  external: ['electron'],
+  logLevel: 'info',
+  define: { __APP_VERSION__: JSON.stringify(pkg.version) }
+}
+
+await build({ ...common, entryPoints: ['src/main/index.ts'], outfile: 'out/main/index.js' })
+await build({ ...common, entryPoints: ['src/preload/index.ts'], outfile: 'out/preload/index.js' })
+
+// Ícone usado pela bandeja do Windows e pela janela.
+if (existsSync('build/icon.png')) {
+  mkdirSync('out/main', { recursive: true })
+  copyFileSync('build/icon.png', 'out/main/icon.png')
+}

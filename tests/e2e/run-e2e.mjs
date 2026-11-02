@@ -1,0 +1,377 @@
+// Testes ponta a ponta: abre o aplicativo Electron real e executa os fluxos de aceitação pela interface.
+// Uso:  npm run test:e2e                         (Electron de desenvolvimento + build em out/)
+//       E2E_EXE=dist/win-unpacked/JurisDesktop.exe node tests/e2e/run-e2e.mjs   (executável empacotado)
+//       E2E_ONLINE=1 ...                         (inclui consultas reais ao DataJud e ao Banco Central)
+import { _electron as electron } from 'playwright-core'
+import electronPath from 'electron'
+import { mkdtempSync, existsSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { tmpdir } from 'node:os'
+
+const ROOT = resolve(import.meta.dirname, '..', '..')
+const SHOTS = join(ROOT, 'tests', 'e2e', 'screenshots')
+mkdirSync(SHOTS, { recursive: true })
+const DATA = mkdtempSync(join(tmpdir(), 'juris-e2e-'))
+const EXE = process.env.E2E_EXE ? resolve(ROOT, process.env.E2E_EXE) : null
+const ONLINE = process.env.E2E_ONLINE === '1'
+const results = []
+let app, page
+
+function today() {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+function cnj(seq, ano, j, tr, origem) {
+  const base = BigInt(`${seq}${ano}${j}${tr}${origem}00`)
+  const dv = (98n - (base % 97n)).toString().padStart(2, '0')
+  return `${seq}-${dv}.${ano}.${j}.${tr}.${origem}`
+}
+const PROC = cnj('0001234', '2026', '8', '26', '0100')
+
+async function launch(extraArgs = []) {
+  const opts = {
+    env: { ...process.env, JURIS_TEST: '1', JURIS_DATA_DIR: DATA, ELECTRON_ENABLE_LOGGING: '0' },
+    timeout: 60000
+  }
+  app = EXE ? await electron.launch({ ...opts, executablePath: EXE, args: extraArgs }) : await electron.launch({ ...opts, executablePath: String(electronPath), args: [ROOT, ...extraArgs] })
+  page = await app.firstWindow()
+  page.setDefaultTimeout(20000)
+  await page.waitForLoadState('domcontentloaded')
+  await page.setViewportSize?.({ width: 1440, height: 900 }).catch(() => {})
+}
+async function close() {
+  await app.close()
+}
+const callApi = (method, ...args) => page.evaluate(async ([m, a]) => window.juris.call(m, ...a), [method, args])
+async function apiOk(method, ...args) {
+  const r = await callApi(method, ...args)
+  if (!r.ok) throw new Error(`${method}: ${r.error.code} ${r.error.message}`)
+  return r.data
+}
+const nav = (label) => page.locator('aside.sidebar').getByRole('button', { name: label, exact: false }).first().click()
+async function shot(name) {
+  await page.waitForTimeout(300)
+  await page.screenshot({ path: join(SHOTS, `${name}.png`) })
+}
+
+async function step(id, nome, fn) {
+  const t0 = Date.now()
+  try {
+    const detalhe = await fn()
+    results.push({ id, nome, ok: true, ms: Date.now() - t0, detalhe: detalhe ?? '' })
+    console.log(`✔ ${id} ${nome}${detalhe ? ' — ' + detalhe : ''}`)
+  } catch (e) {
+    results.push({ id, nome, ok: false, ms: Date.now() - t0, detalhe: String(e?.message ?? e).slice(0, 400) })
+    console.log(`✘ ${id} ${nome} — ${e?.message ?? e}`)
+    try {
+      await shot(`FALHA-${id}`)
+    } catch {}
+  }
+}
+
+console.log(`Dados de teste em: ${DATA}\nAlvo: ${EXE ?? 'Electron de desenvolvimento'}\n`)
+
+// 1 ─ Primeira execução
+await launch()
+await step('T01', 'Primeira execução exibe apenas OAB e UF e abre o painel', async () => {
+  await page.getByText('Bem-vindo ao Juris Desktop').waitFor()
+  const inputs = await page.locator('form[aria-label="Cadastro inicial"] input, form[aria-label="Cadastro inicial"] select').count()
+  if (inputs !== 2) throw new Error(`esperados 2 campos, encontrados ${inputs}`)
+  if (await page.locator('input[type=password]').count()) throw new Error('há campo de senha')
+  await shot('01-boas-vindas')
+  await page.getByRole('button', { name: 'Iniciar meu escritório' }).click()
+  await page.getByText('Informe o número da OAB.').waitFor()
+  await page.getByLabel('Número da OAB').fill('123456')
+  await page.getByLabel('UF da OAB').selectOption('SP')
+  await page.getByRole('button', { name: 'Iniciar meu escritório' }).click()
+  await page.getByRole('heading', { name: /Bom trabalho/ }).waitFor()
+  await page.getByText('Comece cadastrando seus dados').waitFor()
+  await shot('02-painel-vazio')
+  return 'sem login/senha; validação de campo obrigatório; painel com estado vazio'
+})
+await close()
+
+// 2 ─ Reinicialização e persistência
+await launch()
+await step('T02', 'Reabertura vai direto ao painel com o perfil salvo', async () => {
+  await page.getByRole('heading', { name: /Bom trabalho/ }).waitFor()
+  await page.getByText('OAB 123456/SP').first().waitFor()
+  return 'perfil persistido no SQLite local'
+})
+
+// 3 ─ Clientes
+await step('T03', 'Cadastro, validação e edição de cliente', async () => {
+  await nav('Clientes')
+  await page.getByRole('button', { name: 'Novo cliente' }).click()
+  await page.getByLabel('Nome / razão social').fill('Maria Fictícia de Teste')
+  await page.getByLabel('CPF').fill('111.111.111-11')
+  await page.getByRole('button', { name: 'Salvar' }).click()
+  await page.getByText('CPF inválido').waitFor()
+  await page.getByLabel('CPF').fill('529.982.247-25')
+  await page.getByLabel('E-mail').fill('maria.ficticia@exemplo.com')
+  await page.getByRole('button', { name: 'Salvar' }).click()
+  await page.getByRole('heading', { name: 'Maria Fictícia de Teste' }).waitFor()
+  await page.getByRole('button', { name: 'Editar' }).click()
+  await page.getByLabel('Telefone').fill('(11) 90000-0000')
+  await page.getByRole('button', { name: 'Salvar' }).click()
+  await page.getByText('(11) 90000-0000').waitFor()
+  await shot('03-cliente')
+  return 'CPF inválido rejeitado; cliente criado e editado'
+})
+
+// 4 ─ Processos
+await step('T04', 'Cadastro de processo por número CNJ e consulta', async () => {
+  await nav('Processos')
+  await page.getByRole('button', { name: 'Cadastrar processo' }).click()
+  await page.getByLabel('Número CNJ').fill('0001234-00.2026.8.26.0100')
+  await page.getByRole('button', { name: 'Salvar' }).click()
+  await page.getByText(/Dígito verificador inválido/).waitFor()
+  await page.getByLabel('Número CNJ').fill(PROC)
+  await page.getByLabel('Cliente').selectOption({ label: 'Maria Fictícia de Teste' })
+  await page.getByLabel('Título / apelido').fill('Ação de cobrança — teste')
+  await page.getByRole('button', { name: 'Salvar' }).click()
+  await page.getByRole('heading', { name: PROC }).waitFor()
+  await page.getByText('TJSP').first().waitFor()
+  await page.getByRole('button', { name: 'Processos', exact: true }).first().click()
+  await page.getByPlaceholder(/Número, título/).fill('cobrança')
+  await page.getByText(PROC).waitFor()
+  // duplicidade
+  const dup = await callApi('processes.create', { numero_cnj: PROC })
+  if (dup.ok || dup.error.code !== 'DUPLICADO') throw new Error('duplicidade não bloqueada')
+  await shot('04-processos')
+  return `${PROC} → TJSP; dígito inválido rejeitado; duplicidade bloqueada`
+})
+
+await step('T05', 'Movimentação manual e sugestão de prazo (Central Inteligente)', async () => {
+  await page.getByText(PROC).first().click()
+  await page.getByRole('tab', { name: /Movimentações/ }).click()
+  await page.getByRole('button', { name: 'Registrar movimentação' }).click()
+  await page.getByLabel('Descrição').fill('Publicada sentença de procedência')
+  await page.getByLabel('Teor / complemento').fill('Julgo procedente o pedido. Intimem-se.')
+  await page.getByRole('button', { name: 'Salvar' }).click()
+  await page.getByText('Publicada sentença de procedência').waitFor()
+  await page.getByRole('button', { name: 'Prazo?' }).first().click()
+  await page.getByText('Apelação').first().waitFor()
+  await page.getByText('Embargos de declaração').first().waitFor()
+  await shot('05-sugestao-prazo')
+  await page.getByRole('button', { name: /Não abre prazo/ }).click()
+  return 'sugestões: apelação e embargos; movimentação marcada como analisada'
+})
+
+// 6 ─ Prazos
+await step('T06', 'Prazo judicial com cálculo sugerido, confirmação e histórico', async () => {
+  await nav('Central de Prazos')
+  await page.getByRole('button', { name: 'Novo prazo judicial' }).click()
+  await page.getByLabel('Processo vinculado').selectOption({ index: 1 })
+  await page.getByLabel('Tipo de prazo').selectOption('contestacao')
+  await page.getByLabel('Marco inicial').fill(today())
+  await page.getByRole('button', { name: 'Calcular', exact: true }).click()
+  await page.getByText('Vencimento sugerido:').waitFor()
+  await shot('06-calculo-prazo')
+  await page.getByRole('button', { name: 'Usar este vencimento' }).click()
+  await page.getByLabel('Responsável').fill('Dra. Teste')
+  await page.getByRole('button', { name: 'Salvar prazo' }).click()
+  await page.getByRole('cell', { name: /Contestação/ }).first().waitFor()
+  await page.getByText('Não confirmado').first().waitFor()
+  // duplicidade
+  const list = await apiOk('deadlines.list', { status: 'pendente' })
+  const d = list.find((x) => x.titulo === 'Contestação')
+  const dup = await callApi('deadlines.create', { process_id: d.process_id, titulo: 'Contestação', tipo: 'contestacao', data_vencimento: d.data_vencimento })
+  if (dup.ok || dup.error.code !== 'DUPLICADO') throw new Error('prazo duplicado não bloqueado')
+  // confirmação
+  await page.getByRole('cell', { name: /Contestação/ }).first().click()
+  await page.getByRole('button', { name: 'Confirmar vencimento' }).first().click()
+  await page.getByLabel('Fonte da conferência').fill('Intimação conferida no sistema do tribunal (teste)')
+  await page.getByRole('button', { name: 'Confirmar vencimento' }).last().click()
+  await page.getByText(/Confirmado em/).waitFor()
+  await page.getByText('vencimento confirmado').first().waitFor()
+  await shot('07-prazo-detalhe')
+  await page.keyboard.press('Escape')
+  return `vencimento sugerido ${d.data_vencimento} (15 dias úteis); duplicidade bloqueada; confirmação com fonte e histórico`
+})
+
+await step('T07', 'Alertas: prazo vencendo hoje gera alerta crítico persistente e notificação', async () => {
+  const procs = await apiOk('processes.list', {})
+  await apiOk('deadlines.create', { process_id: procs[0].id, titulo: 'Manifestação urgente', tipo: 'manifestacao', data_vencimento: today(), responsavel: 'Dra. Teste' })
+  await page.getByText(/alerta\(s\) crítico\(s\)/).waitFor({ timeout: 15000 })
+  const notifs = await apiOk('debug.notifications')
+  if (!notifs.some((n) => /vence HOJE/i.test(n.title))) throw new Error('notificação não emitida: ' + JSON.stringify(notifs))
+  // não duplica ao verificar de novo
+  const again = await apiOk('alerts.check')
+  if (again.novos !== 0) throw new Error('alerta duplicado')
+  // simula passagem do tempo: no dia seguinte vira "vencido"
+  const tomorrow = new Date(Date.now() + 86400000).toISOString()
+  const r = await apiOk('debug.alertCheckAt', tomorrow)
+  await shot('08-alerta-critico')
+  await page.getByRole('button', { name: 'Ver alertas' }).click()
+  await page.getByText('Prazo vence HOJE').first().waitFor()
+  await shot('09-painel-alertas')
+  await page.getByRole('button', { name: 'Ciente de todos' }).click()
+  await page.getByText(/alerta\(s\) crítico\(s\)/).waitFor({ state: 'detached' })
+  await page.getByRole('button', { name: 'Fechar alertas' }).click()
+  return `notificação do Windows emitida (${notifs.length}); sem duplicidade; D+1 gerou ${r.novos} alerta(s) de vencido; faixa some após ciência`
+})
+
+await step('T08', 'Cumprimento exige evidência', async () => {
+  const list = await apiOk('deadlines.list', { status: 'pendente' })
+  const d = list.find((x) => x.titulo === 'Manifestação urgente')
+  const semEv = await callApi('deadlines.complete', d.id, '')
+  if (semEv.ok) throw new Error('aceitou cumprimento sem evidência')
+  await nav('Central de Prazos')
+  await page.getByRole('cell', { name: /Manifestação urgente/ }).first().click()
+  await page.getByRole('button', { name: 'Registrar cumprimento' }).click()
+  await page.getByLabel('Evidência').fill('Protocolo nº TESTE-0001')
+  await page.getByRole('button', { name: 'Marcar como cumprido' }).click()
+  await page.getByText(/evidência: Protocolo nº TESTE-0001/).waitFor()
+  await page.keyboard.press('Escape')
+  return 'cumprimento registrado com evidência'
+})
+
+// 9 ─ Tarefas
+await step('T09', 'Tarefas: criação, edição e conclusão (separadas dos prazos)', async () => {
+  await nav('Tarefas')
+  await page.getByRole('button', { name: 'Nova tarefa' }).click()
+  await page.getByLabel('Título').fill('Separar documentos da cliente')
+  await page.getByLabel('Data limite').fill(today())
+  await page.getByRole('button', { name: 'Salvar' }).click()
+  await page.getByText('Separar documentos da cliente').waitFor()
+  await page.getByRole('button', { name: 'Editar' }).first().click()
+  await page.getByLabel('Prioridade').selectOption('alta')
+  await page.getByRole('button', { name: 'Salvar' }).click()
+  await page.getByText('alta').first().waitFor()
+  await page.getByRole('checkbox', { name: /Concluir Separar/ }).check()
+  await page.getByText('Nenhuma tarefa').waitFor()
+  const all = await apiOk('tasks.list', {})
+  const prazos = await apiOk('deadlines.list', {})
+  if (all.length !== 1 || all[0].status !== 'concluida') throw new Error('tarefa não concluída')
+  if (prazos.some((p) => p.titulo === 'Separar documentos da cliente')) throw new Error('tarefa misturada com prazos')
+  return 'tarefa criada, editada e concluída; não aparece entre prazos'
+})
+
+// 10 ─ Agenda
+await step('T10', 'Agenda: compromisso, visão mensal e exportação .ics', async () => {
+  await nav('Agenda')
+  await page.getByRole('button', { name: 'Novo compromisso' }).click()
+  await page.getByLabel('Título').fill('Audiência de conciliação (teste)')
+  await page.getByLabel('Tipo').selectOption('audiencia')
+  await page.getByLabel('Data').fill(today())
+  await page.getByRole('button', { name: 'Salvar' }).click()
+  await page.locator('.ev').filter({ hasText: 'Audiência de conciliação' }).first().waitFor()
+  await shot('10-agenda')
+  const f = join(DATA, 'agenda.ics')
+  const r = await apiOk('agenda.exportIcs', today().slice(0, 8) + '01', today().slice(0, 8) + '28', f)
+  const ics = readFileSync(f, 'utf8')
+  if (!ics.includes('BEGIN:VCALENDAR') || !ics.includes('Audiência de conciliação')) throw new Error('ICS inválido')
+  await page.getByRole('button', { name: 'Semana' }).click()
+  await page.getByRole('button', { name: 'Dia' }).click()
+  return `${r.itens} itens exportados para .ics`
+})
+
+// 11 ─ Documentos e modelos
+await step('T11', 'Documentos: importação, geração por modelo (PDF e DOCX)', async () => {
+  const src = join(DATA, 'peticao-teste.txt')
+  writeFileSync(src, 'Arquivo de teste do Juris Desktop')
+  const imp = await apiOk('documents.import', { categoria: 'Testes' }, [src])
+  const tpl = (await apiOk('templates.list')).find((t) => t.nome === 'Procuração ad judicia')
+  const clients = await apiOk('clients.list', {})
+  const r = await apiOk('templates.render', tpl.id, { clientId: clients[0].id })
+  if (!r.texto.includes('Maria Fictícia de Teste') || !r.texto.includes('123456')) throw new Error('modelo não preenchido')
+  const pdf = await apiOk('documents.generate', { titulo: 'Procuração teste', texto: r.texto, formato: 'pdf', clientId: clients[0].id, salvarNoSistema: true, exportar: true, testPath: join(DATA, 'proc.pdf') })
+  const docx = await apiOk('documents.generate', { titulo: 'Procuração teste', texto: r.texto, formato: 'docx', clientId: clients[0].id, salvarNoSistema: true, exportar: true, testPath: join(DATA, 'proc.docx') })
+  const pdfHead = readFileSync(join(DATA, 'proc.pdf')).subarray(0, 5).toString()
+  const docxHead = readFileSync(join(DATA, 'proc.docx')).subarray(0, 2).toString()
+  if (pdfHead !== '%PDF-' || docxHead !== 'PK') throw new Error(`arquivos inválidos ${pdfHead} ${docxHead}`)
+  await nav('Documentos')
+  await page.getByText('Procuração teste').first().waitFor()
+  await shot('11-documentos')
+  return `${imp.importados} importado; PDF ${pdf.tamanho} B e DOCX ${docx.tamanho} B gerados e salvos`
+})
+
+// 12 ─ Calculadoras
+await step('T12', 'Calculadora com índices informados (sem internet) e memória', async () => {
+  await apiOk('indices.saveManual', 'IPCA', [{ mes: '2025-01', valor: 1 }, { mes: '2025-02', valor: 2 }, { mes: '2025-03', valor: -0.5 }])
+  const r = await apiOk('calc.completo', { valor: 1000, serie: 'IPCA', buscarOnline: false, correcao: { valor: 1000, mesInicial: '2025-01', mesFinal: '2025-03', serie: [] } })
+  if (r.resultado.valorCorrigido !== 1025.05) throw new Error('valor corrigido ' + r.resultado.valorCorrigido)
+  const falta = await callApi('calc.completo', { valor: 1000, serie: 'IPCA', buscarOnline: false, correcao: { valor: 1000, mesInicial: '2025-01', mesFinal: '2025-06', serie: [] } })
+  if (falta.ok) throw new Error('calculou com índice faltante')
+  await nav('Calculadoras')
+  await page.getByRole('tab', { name: 'Contagem de prazo' }).click()
+  await page.getByRole('button', { name: 'Calcular' }).click()
+  await page.getByText(/Vencimento SUGERIDO/).waitFor()
+  await shot('12-calculadora')
+  return 'R$ 1.000,00 → R$ 1.025,05; recusa calcular sem índice'
+})
+
+// 13 ─ Auditoria
+await step('T13', 'Auditoria da rotina gera pendências priorizadas e PDF', async () => {
+  const a = await apiOk('audit.routine')
+  const pdf = await apiOk('audit.routinePdf', join(DATA, 'auditoria.pdf'))
+  if (!existsSync(pdf.arquivo)) throw new Error('PDF não gerado')
+  await nav('Auditoria da rotina')
+  await page.getByText('Relatório de pendências').waitFor()
+  await shot('13-auditoria')
+  return `${a.achados.length} pendência(s): ${JSON.stringify(a.resumo)}`
+})
+
+// 14 ─ Backup e restauração
+await step('T14', 'Backup íntegro e restauração', async () => {
+  const f = join(DATA, 'teste.jdbackup')
+  const b = await apiOk('backup.create', f)
+  const insp = await apiOk('backup.inspect', f)
+  if (!insp.ok) throw new Error('backup inválido: ' + insp.motivo)
+  await apiOk('clients.create', { tipo: 'PF', nome: 'Cliente criado depois do backup' })
+  const bad = join(DATA, 'falso.jdbackup')
+  writeFileSync(bad, 'não é um banco')
+  const rb = await callApi('backup.restore', bad)
+  if (rb.ok) throw new Error('aceitou backup inválido')
+  await apiOk('backup.restore', f)
+  const names = (await apiOk('clients.list', {})).map((c) => c.nome)
+  if (names.includes('Cliente criado depois do backup')) throw new Error('restauração não aplicada')
+  if (!names.includes('Maria Fictícia de Teste')) throw new Error('dados perdidos na restauração')
+  return `backup ${b.tamanho} B verificado; arquivo falso rejeitado; restauração devolveu o estado anterior`
+})
+await shot('14-painel-final')
+await close()
+
+// 15 ─ Operação sem internet / APIs indisponíveis
+await launch(['--proxy-server=http://127.0.0.1:9'])
+await step('T15', 'Sem internet: funções locais operam e integrações informam indisponibilidade', async () => {
+  await page.getByRole('heading', { name: /Bom trabalho/ }).waitFor()
+  await apiOk('datajud.setAtivo', true, true)
+  const procs = await apiOk('processes.list', {})
+  const s = await apiOk('processes.sync', procs[0].id)
+  if (s.status !== 'indisponivel') throw new Error('status DataJud: ' + s.status + ' ' + s.mensagem)
+  const p = await apiOk('publications.sync', today(), today())
+  if (p.status !== 'indisponivel') throw new Error('status DJEN: ' + p.status)
+  const c = await apiOk('clients.create', { tipo: 'PF', nome: 'Cliente cadastrado offline' })
+  const proc = await apiOk('processes.get', procs[0].id)
+  await apiOk('datajud.setAtivo', false, false)
+  return `DataJud: "${s.mensagem.slice(0, 70)}…"; DJEN: indisponível; cadastro local ok (#${c.id}); processo marcado "${proc.sync_status}"`
+})
+await close()
+
+// 16 ─ Integrações reais (opcional)
+if (ONLINE) {
+  await launch()
+  await step('T16', 'Consulta real à API Pública DataJud (processo público TRF1)', async () => {
+    await apiOk('datajud.setAtivo', true, true)
+    const r = await apiOk('processes.create', { numero_cnj: '00215352920194013500' }, { consultar: true })
+    if (r.sync?.status !== 'ok') throw new Error(JSON.stringify(r.sync))
+    const movs = await apiOk('movements.list', r.processo.id)
+    return `${r.processo.classe ?? '?'} — ${movs.length} movimentações importadas; ${r.sync.mensagem}`
+  })
+  await step('T17', 'Consulta real de índices no Banco Central (SGS)', async () => {
+    const r = await apiOk('indices.update', 'IPCA', '2026-01', '2026-06')
+    return `${r.meses} meses de IPCA — ${r.fonte}`
+  })
+  await close()
+}
+
+const ok = results.filter((r) => r.ok).length
+const summary = { quando: new Date().toISOString(), alvo: EXE ?? 'electron-dev', online: ONLINE, total: results.length, aprovados: ok, resultados: results }
+writeFileSync(join(ROOT, 'tests', 'e2e', `resultado-${EXE ? 'exe' : 'dev'}.json`), JSON.stringify(summary, null, 2))
+console.log(`\n${ok}/${results.length} testes aprovados.`)
+try {
+  rmSync(DATA, { recursive: true, force: true })
+} catch {}
+process.exit(ok === results.length ? 0 : 1)

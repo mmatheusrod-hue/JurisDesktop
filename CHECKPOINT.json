@@ -1,0 +1,20 @@
+{
+  "projeto": "Juris Desktop",
+  "versao": "0.1.0",
+  "atualizadoEm": "2026-11-02",
+  "agente": "Claude Code (Opus 5.5)",
+  "fase": "Validação: testes E2E e geração do executável",
+  "concluido": [
+    "Pesquisa de mercado (docs/PESQUISA_MERCADO.md, docs/INVENTARIO_FUNCIONALIDADES.md)",
+    "Análise do REA sem instalação (docs/ANALISE_TECNICA_REA.md)",
+    "Mapa de APIs com testes reais (docs/MAPA_APIS.md)",
+    "Banco SQLite com migrações, repositórios e auditoria",
+    "Serviços: DataJud (opt-in), DJEN, BCB/SGS, BrasilAPI CNPJ, backup, cofre DPAPI, PDF/DOCX, IA opcional",
+    "Interface completa (onboarding OAB, painel, processos, prazos, agenda, tarefas, clientes, publicações, documentos, calculadoras, IA, auditoria, configurações)",
+    "45 testes unitários aprovados"
+  ],
+  "emAndamento": "Execução de tests/e2e/run-e2e.mjs e build do instalador",
+  "proximaAcao": "npm run test:e2e; corrigir falhas; npm run dist; testar dist/win-unpacked/JurisDesktop.exe com E2E_EXE",
+  "ultimoBuild": null,
+  "ultimoCommit": null
+}
