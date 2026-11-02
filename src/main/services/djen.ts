@@ -24,7 +24,7 @@ export interface DjenResult {
   paginas: number
 }
 
-export function djenUrl(q: DjenQuery, pagina: number, porPagina = 100): string {
+export function djenUrl(q: DjenQuery, pagina: number, porPagina = 100, base = DJEN_BASE): string {
   const p = new URLSearchParams({
     numeroOab: q.numeroOab,
     ufOab: q.ufOab.toUpperCase(),
@@ -33,7 +33,7 @@ export function djenUrl(q: DjenQuery, pagina: number, porPagina = 100): string {
     pagina: String(pagina),
     itensPorPagina: String(porPagina)
   })
-  return `${DJEN_BASE}?${p.toString()}`
+  return `${base}?${p.toString()}`
 }
 
 function pick(o: any, ...keys: string[]): any {
@@ -89,7 +89,7 @@ export function matchesOab(item: any, numeroOab: string, ufOab: string): boolean
   return advs.some((a) => normOab(a?.advogado?.numero_oab) === n && String(a?.advogado?.uf_oab ?? '').toUpperCase() === uf)
 }
 
-export async function consultarDjen(fetchFn: FetchFn, q: DjenQuery, maxPaginas = 10): Promise<DjenResult> {
+export async function consultarDjen(fetchFn: FetchFn, q: DjenQuery, maxPaginas = 10, base = DJEN_BASE): Promise<DjenResult> {
   if (!q.numeroOab || !q.ufOab) return { status: 'erro', mensagem: 'OAB/UF não informadas no perfil.', itens: [], paginas: 0 }
   if (!isValidISODate(q.de) || !isValidISODate(q.ate) || q.de > q.ate) return { status: 'erro', mensagem: 'Período inválido.', itens: [], paginas: 0 }
   if ((Date.parse(q.ate) - Date.parse(q.de)) / 86400000 > 31)
@@ -98,7 +98,7 @@ export async function consultarDjen(fetchFn: FetchFn, q: DjenQuery, maxPaginas =
   let pagina = 1
   try {
     for (; pagina <= maxPaginas; pagina++) {
-      const res = await fetchWithTimeout(fetchFn, djenUrl(q, pagina), { headers: { Accept: 'application/json' } }, 30000)
+      const res = await fetchWithTimeout(fetchFn, djenUrl(q, pagina, 100, base), { headers: { Accept: 'application/json' } }, 30000)
       const text = await res.text()
       if (res.status === 429) return { status: 'indisponivel', mensagem: 'Limite de requisições do DJEN atingido (20 por minuto). Aguarde 1 minuto e tente novamente.', itens, paginas: pagina - 1 }
       if (!res.ok) return { status: 'indisponivel', mensagem: `DJEN indisponível (HTTP ${res.status}).`, itens, paginas: pagina - 1 }

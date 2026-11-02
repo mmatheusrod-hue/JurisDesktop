@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs'
 import { AppContext } from './context'
 import { AppError, integrityCheck } from './db'
 import { createApi, runAutoBackup } from './api'
-import { startScheduler, runAlertCheck, notify } from './scheduler'
+import { startScheduler, runAlertCheck, notify, startDjenMonitor, checkDjenMonitor } from './scheduler'
 import { seedTemplates } from './store/extras'
 import { getSetting } from './store/core'
 import { initLogger, log } from './services/logger'
@@ -60,7 +60,12 @@ async function boot() {
   createWindow()
   createTray()
   startScheduler(ctx)
-  powerMonitor.on('resume', () => ctx && safe(() => runAlertCheck(ctx!)))
+  startDjenMonitor(ctx)
+  powerMonitor.on('resume', () => {
+    if (!ctx) return
+    safe(() => runAlertCheck(ctx!))
+    checkDjenMonitor(ctx).catch((e) => log('error', 'Falha no monitor DJEN', e))
+  })
 
   if (!testMode) setTimeout(() => safe(() => runAutoBackup(ctx!)), 15000)
 }

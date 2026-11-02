@@ -28,9 +28,9 @@ function cnj(seq, ano, j, tr, origem) {
 }
 const PROC = cnj('0001234', '2026', '8', '26', '0100')
 
-async function launch(extraArgs = []) {
+async function launch(extraArgs = [], extraEnv = {}) {
   const opts = {
-    env: { ...process.env, JURIS_TEST: '1', JURIS_DATA_DIR: DATA, ELECTRON_ENABLE_LOGGING: '0' },
+    env: { ...process.env, JURIS_TEST: '1', JURIS_DATA_DIR: DATA, ELECTRON_ENABLE_LOGGING: '0', ...extraEnv },
     timeout: 60000
   }
   app = EXE ? await electron.launch({ ...opts, executablePath: EXE, args: extraArgs }) : await electron.launch({ ...opts, executablePath: String(electronPath), args: [ROOT, ...extraArgs] })
@@ -342,6 +342,52 @@ await step('T14', 'Backup íntegro e restauração', async () => {
 })
 await shot('14-painel-final')
 await close()
+
+// 18 ─ Monitoramento automático do DJEN contra servidor simulado (não consulta OAB real)
+{
+  const { createServer } = await import('node:http')
+  const hits = []
+  const digits = PROC.replace(/\D/g, '')
+  const server = createServer((req, res) => {
+    hits.push(req.url)
+    const adv = [{ advogado: { numero_oab: '123456', uf_oab: 'SP' } }]
+    const items = [
+      { id: 9001, data_disponibilizacao: today(), siglaTribunal: 'TJSP', tipoComunicacao: 'Intimação', nomeOrgao: '1ª Vara Cível (simulada)', texto: 'Intime-se a parte autora para se manifestar sobre a contestação no prazo de 15 (quinze) dias.', numero_processo: digits, link: null, destinatarioadvogados: adv },
+      { id: 9002, data_disponibilizacao: today(), siglaTribunal: 'TJSP', tipoComunicacao: 'Intimação', nomeOrgao: '2ª Vara Cível (simulada)', texto: 'Publicada sentença. Intimem-se.', numero_processo: cnj('0009876', '2025', '8', '26', '0100').replace(/\D/g, ''), link: null, destinatarioadvogados: adv },
+      { id: 9003, data_disponibilizacao: today(), siglaTribunal: 'TJSP', tipoComunicacao: 'Intimação', nomeOrgao: 'Outra vara', texto: 'Comunicação de outro advogado.', numero_processo: digits, link: null, destinatarioadvogados: [{ advogado: { numero_oab: '654321', uf_oab: 'SP' } }] }
+    ]
+    res.writeHead(200, { 'Content-Type': 'application/json' })
+    res.end(JSON.stringify({ status: 'success', count: items.length, items }))
+  })
+  await new Promise((r) => server.listen(0, '127.0.0.1', r))
+  const base = `http://127.0.0.1:${server.address().port}/api/v1/comunicacao`
+  await launch([], { JURIS_DJEN_BASE: base })
+  await step('T18', 'Monitoramento diário do DJEN: ativação, novas publicações, vínculo ao processo e alerta', async () => {
+    await nav('Publicações')
+    await page.getByText('Monitoramento automático diário').waitFor()
+    await page.getByRole('checkbox', { name: 'Monitorar o DJEN diariamente' }).check()
+    await page.locator('#monitor-status').getByText(/ok, 2 nova/).waitFor({ timeout: 20000 })
+    if (!hits.length || !hits[0].includes('numeroOab=123456') || !hits[0].includes('ufOab=SP')) throw new Error('consulta não usou a OAB do perfil: ' + hits[0])
+    const pubs = await apiOk('publications.list', { status: 'nova' })
+    if (pubs.length !== 2) throw new Error(`esperadas 2 publicações (a de outra OAB descartada), obtidas ${pubs.length}`)
+    const procs = await apiOk('processes.list', {})
+    const p = procs.find((x) => x.numero_cnj === digits)
+    const movs = await apiOk('movements.list', p.id)
+    if (!movs.some((m) => m.fonte === 'djen' && m.relevante === 1)) throw new Error('publicação não registrada como movimentação relevante')
+    const alerts = await apiOk('alerts.list', { naoLidos: true })
+    if (!alerts.some((a) => a.ref_tipo === 'publicacao' && /2 nova/.test(a.titulo))) throw new Error('alerta de publicações não gerado')
+    const notifs = await apiOk('debug.notifications')
+    if (!notifs.some((n) => /publicaç/i.test(n.title))) throw new Error('notificação não emitida')
+    await shot('15-monitor-djen')
+    await page.getByRole('button', { name: 'Verificar agora' }).click()
+    await page.getByText(/0 nova\(s\)/).first().waitFor()
+    const movs2 = await apiOk('movements.list', p.id)
+    if (movs2.length !== movs.length) throw new Error('verificação repetida duplicou movimentações')
+    return `${hits.length} consulta(s) ao DJEN simulado; 2 novas (1 de outra OAB descartada); movimentação relevante no processo; alerta + notificação; sem duplicidade`
+  })
+  await close()
+  server.close()
+}
 
 // 15 ─ Operação sem internet / APIs indisponíveis
 await launch(['--proxy-server=http://127.0.0.1:9'])

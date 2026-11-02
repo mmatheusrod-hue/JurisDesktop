@@ -25,7 +25,9 @@ import { createBackup, defaultBackupName, inspectBackup, listBackups, pruneAutoB
 import { htmlToPdf, textToDocx, wrapHtml, escapeHtml } from './services/exporter'
 import { getSecret, setSecret, hasSecret, secretsAvailable } from './services/secrets'
 import { askAssistant, AI_PROVIDERS, type AiProvider } from './services/ai'
-import { runAlertCheck } from './scheduler'
+import { runAlertCheck, checkDjenMonitor, djenBase } from './scheduler'
+import { monitorAtivo, monitorState } from './services/monitor'
+import { proximaVerificacao } from '../shared/monitor'
 import { log } from './services/logger'
 import type { AppInfo } from '../shared/types'
 
@@ -40,6 +42,7 @@ const SETTINGS_WHITELIST = new Set([
   'auditoria.diasDesatualizado',
   'datajud.apiKey',
   'djen.ativo',
+  'djen.monitorAutomatico',
   'privacidade.logsDetalhados',
   'ia.provedor',
   'ia.modelo',
@@ -170,6 +173,8 @@ export function createApi(ctx: AppContext) {
       core.setSetting(db(), key, value)
       core.audit(db(), 'configuracao', null, 'alterada', key)
       if (key === 'inicializacao.comWindows' && !ctx.testMode) app.setLoginItemSettings({ openAtLogin: !!value, args: ['--hidden'] })
+      // Ao ativar o monitoramento, a primeira verificação do dia acontece logo em seguida.
+      if (key === 'djen.monitorAutomatico' && value) setTimeout(() => checkDjenMonitor(ctx).catch(() => {}), 1000)
       return true
     },
 
@@ -409,11 +414,22 @@ export function createApi(ctx: AppContext) {
     'publications.sync': async (de: string, ate: string) => {
       const p = core.getProfile(db())
       if (!p) throw new AppError('SEM_PERFIL', 'Cadastre a OAB no perfil.')
-      const r = await consultarDjen(fetchFn, { numeroOab: p.oab_numero.replace(/\D/g, ''), ufOab: p.oab_uf, de, ate })
-      const saved = r.itens.length ? ex.upsertPublications(db(), r.itens) : { novas: 0, vinculadas: 0 }
+      const r = await consultarDjen(fetchFn, { numeroOab: p.oab_numero.replace(/\D/g, ''), ufOab: p.oab_uf, de, ate }, 10, djenBase(ctx))
+      const saved = r.itens.length ? ex.upsertPublications(db(), r.itens) : { novas: 0, vinculadas: 0, novasIds: [] as number[] }
+      for (const id of saved.novasIds) ex.registrarPublicacaoNoProcesso(db(), ex.getPublication(db(), id))
       core.setSetting(db(), 'djen.ultimaConsulta', { at: new Date().toISOString(), de, ate, status: r.status, mensagem: r.mensagem })
       core.audit(db(), 'publicacoes', null, 'consulta DJEN', `${de} a ${ate}: ${r.status}, ${saved.novas} nova(s)`)
-      return { ...r, itens: undefined, recebidas: r.itens.length, ...saved }
+      return { ...r, itens: undefined, recebidas: r.itens.length, novas: saved.novas, vinculadas: saved.vinculadas }
+    },
+    'publications.monitorStatus': () => {
+      const ativo = monitorAtivo(db())
+      const estado = monitorState(db())
+      return { ativo, estado, proxima: proximaVerificacao(estado, new Date(), ativo) }
+    },
+    'publications.monitorRun': async () => {
+      const r = await checkDjenMonitor(ctx, true)
+      if (!r) throw new AppError('EM_ANDAMENTO', 'Uma verificação do DJEN já está em andamento.')
+      return { ...r, alerta: undefined }
     },
     'publications.lastSync': () => core.getSetting(db(), 'djen.ultimaConsulta', null),
     'publications.setStatus': (id: number, s: 'nova' | 'analisada' | 'descartada') => (ex.setPublicationStatus(db(), id, s), true),
@@ -424,7 +440,7 @@ export function createApi(ctx: AppContext) {
       const existing = core.findProcessByNumber(db(), pub.numero_cnj)
       const proc = existing ?? core.createProcess(db(), { numero_cnj: pub.numero_cnj, titulo: pub.tipo ? `${pub.tipo} — ${pub.orgao ?? ''}`.trim() : null, fonte: 'djen' })
       ex.linkPublication(db(), id, proc.id)
-      core.addMovement(db(), proc.id, { data: pub.data_disponibilizacao, descricao: `Publicação/comunicação (${pub.tipo ?? 'DJEN'})`, complemento: pub.texto.slice(0, 2000), fonte: 'djen' })
+      ex.registrarPublicacaoNoProcesso(db(), ex.getPublication(db(), id))
       return core.getProcess(db(), proc.id)
     },
 

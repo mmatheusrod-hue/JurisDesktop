@@ -6,7 +6,7 @@ import { MODELOS_PADRAO } from '../../shared/modelos'
 import { auditarRotina, type AuditInput } from '../../shared/auditoria'
 import { onlyDigits } from '../../shared/cnj'
 import { todayLocal, addDays } from '../../shared/dates'
-import { audit, clean, getProcess, getClient, getSetting, findProcessByNumber } from './core'
+import { audit, clean, getProcess, getClient, getSetting, findProcessByNumber, addMovement } from './core'
 import { listDeadlines, listTasks, listEvents } from './prazos'
 
 // ───────────────────────── Documentos (arquivos guardados no banco local) ─────────────────────────
@@ -162,9 +162,10 @@ export function listPublications(db: DB, f: { status?: string; q?: string } = {}
 export function upsertPublications(
   db: DB,
   items: Omit<Publication, 'id' | 'process_id' | 'status' | 'created_at'>[]
-): { novas: number; vinculadas: number } {
+): { novas: number; vinculadas: number; novasIds: number[] } {
   let novas = 0
   let vinculadas = 0
+  const novasIds: number[] = []
   tx(db, () => {
     for (const it of items) {
       const proc = it.numero_cnj ? findProcessByNumber(db, it.numero_cnj) : undefined
@@ -188,11 +189,23 @@ export function upsertPublications(
       )
       if (r.changes > 0) {
         novas++
+        novasIds.push(r.id)
         if (proc) vinculadas++
       }
     }
   })
-  return { novas, vinculadas }
+  return { novas, vinculadas, novasIds }
+}
+
+/** Registra a publicação como movimentação do processo vinculado (sem duplicar). */
+export function registrarPublicacaoNoProcesso(db: DB, pub: Publication): boolean {
+  if (!pub.process_id) return false
+  return addMovement(db, pub.process_id, {
+    data: pub.data_disponibilizacao,
+    descricao: `Publicação/comunicação (${pub.tipo ?? 'DJEN'})`,
+    complemento: pub.texto.slice(0, 2000),
+    fonte: 'djen'
+  }).inserted
 }
 
 export function setPublicationStatus(db: DB, id: number, status: 'nova' | 'analisada' | 'descartada') {

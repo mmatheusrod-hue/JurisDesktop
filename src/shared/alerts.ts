@@ -27,8 +27,8 @@ export interface AlertEvent {
 
 export interface AlertCandidate {
   chave: string
-  ref_tipo: 'prazo' | 'tarefa' | 'evento'
-  ref_id: number
+  ref_tipo: 'prazo' | 'tarefa' | 'evento' | 'publicacao' | 'sistema'
+  ref_id: number | null
   nivel: AlertLevel
   titulo: string
   mensagem: string

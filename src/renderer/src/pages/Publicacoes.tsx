@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { RefreshCw, Newspaper, Info, Lightbulb, Link2, X, Check } from 'lucide-react'
+import { RefreshCw, Newspaper, Info, Lightbulb, Link2, X, Check, BellRing } from 'lucide-react'
 import { call } from '../api'
 import { Card, Empty, Loading, PageHeader, useNav, Badge, useToast, Modal, Field } from '../ui'
 import { useAsync, todayLocal, addDays, formatBR, formatCnj, fmtDateTime, useDebounced } from '../lib'
@@ -21,6 +21,30 @@ export function Publicacoes({ profile }: { profile: Profile }) {
   const [linkPid, setLinkPid] = useState<number | null>(null)
   const { data, loading, reload } = useAsync<Publication[]>(() => call('publications.list', { status: status || undefined, q: dq || undefined }), [status, dq, refreshKey])
   const { data: last, reload: reloadLast } = useAsync<any>(() => call('publications.lastSync'), [refreshKey])
+  const { data: mon, reload: reloadMon, setData: setMon } = useAsync(() => call('publications.monitorStatus'), [refreshKey])
+  const [monBusy, setMonBusy] = useState(false)
+  const toggleMonitor = async (v: boolean) => {
+    if (mon) setMon({ ...mon, ativo: v })
+    await call('settings.set', 'djen.monitorAutomatico', v)
+    toast(v ? 'Monitoramento diário ativado. A primeira verificação começa em instantes.' : 'Monitoramento diário desativado.', 'success')
+    reloadMon()
+    if (v) setTimeout(() => { reloadMon(); reload(); reloadLast() }, 4000)
+  }
+  const verificarAgora = async () => {
+    setMonBusy(true)
+    try {
+      const r = await call('publications.monitorRun')
+      toast(r.status === 'ok' ? `DJEN verificado (${formatBR(r.periodo!.de)} a ${formatBR(r.periodo!.ate)}): ${r.novas} nova(s)${r.movimentacoes ? `, ${r.movimentacoes} registrada(s) nos processos` : ''}.` : r.mensagem ?? 'Falha na verificação.', r.status === 'ok' ? 'success' : 'error')
+      reload()
+      reloadLast()
+      reloadMon()
+      refresh()
+    } catch (e: any) {
+      toast(e.message, 'error')
+    } finally {
+      setMonBusy(false)
+    }
+  }
 
   const sync = async () => {
     setBusy(true)
@@ -73,6 +97,28 @@ export function Publicacoes({ profile }: { profile: Profile }) {
           {last && <div style={{ marginTop: 4 }}>Última consulta: {fmtDateTime(last.at)} ({formatBR(last.de)} a {formatBR(last.ate)}) — {last.status}: {last.mensagem}</div>}
         </div>
       </div>
+      {mon && (
+        <Card
+          title={<span className="row"><BellRing size={16} /> Monitoramento automático diário {mon.ativo ? <Badge color="green">ativo</Badge> : <Badge>desativado</Badge>}</span>}
+          actions={<>
+            <label className="check small"><input type="checkbox" aria-label="Monitorar o DJEN diariamente" checked={mon.ativo} onChange={(e) => toggleMonitor(e.target.checked)} /> Monitorar diariamente pela minha OAB</label>
+            <button className="btn btn-sm" onClick={verificarAgora} disabled={monBusy}><RefreshCw size={14} /> {monBusy ? 'Verificando…' : 'Verificar agora'}</button>
+          </>}
+        >
+          <div className="small stack" style={{ gap: 4 }}>
+            <span>
+              {mon.ativo
+                ? 'Uma vez por dia (e ao abrir o aplicativo) o Juris Desktop consulta o DJEN pela OAB do perfil, registra as novas comunicações, vincula-as aos processos cadastrados como movimentação e emite alerta. Funciona enquanto o computador e o aplicativo (inclusive na bandeja) estiverem ligados.'
+                : 'Ative para consultar o DJEN automaticamente todos os dias pela OAB do perfil. Nenhuma consulta automática é feita enquanto estiver desativado.'}
+            </span>
+            <span id="monitor-status" className="muted">
+              Última verificação: {mon.estado.ultimaTentativa ? `${fmtDateTime(mon.estado.ultimaTentativa)} — ${mon.estado.ultimoStatus === 'ok' ? `ok, ${mon.estado.ultimasNovas} nova(s)` : mon.estado.ultimaMensagem}` : 'nunca'}
+              {mon.estado.ultimoPeriodo ? ` · período ${formatBR(mon.estado.ultimoPeriodo.de)} a ${formatBR(mon.estado.ultimoPeriodo.ate)}` : ''}
+              {mon.ativo && mon.proxima ? ` · próxima: ${/^\d{4}-/.test(mon.proxima) ? fmtDateTime(mon.proxima) : mon.proxima}` : ''}
+            </span>
+          </div>
+        </Card>
+      )}
       <div className="toolbar">
         <div className="segmented">
           {[['nova', 'Novas'], ['analisada', 'Analisadas'], ['descartada', 'Descartadas'], ['', 'Todas']].map(([v, l]) => (

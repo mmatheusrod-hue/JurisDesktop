@@ -1,5 +1,6 @@
 // Serviço local de alertas: verifica prazos, tarefas e compromissos e dispara notificações do Windows.
-import { Notification } from 'electron'
+import { Notification, net } from 'electron'
+import { runDjenMonitor, type MonitorRun } from './services/monitor'
 import type { AppContext } from './context'
 import { all } from './db'
 import { buildAlerts, type AlertDeadline, type AlertTask, type AlertEvent } from '../shared/alerts'
@@ -50,12 +51,52 @@ export function notify(ctx: AppContext, title: string, body: string, critical = 
         if (ctx.win.isMinimized()) ctx.win.restore()
         ctx.win.show()
         ctx.win.focus()
-        ctx.emit('navigate', { page: 'alertas' })
+        ctx.emit('navigate', { page: /publica/i.test(title) ? 'publicacoes' : 'alertas' })
       }
     })
     n.show()
   } catch (e) {
     log('warn', 'Falha ao exibir notificação', e)
+  }
+}
+
+/** Endereço do DJEN; em modo de teste pode apontar para um servidor simulado (JURIS_DJEN_BASE). */
+export function djenBase(ctx: AppContext): string | undefined {
+  return ctx.testMode && process.env.JURIS_DJEN_BASE ? process.env.JURIS_DJEN_BASE : undefined
+}
+
+let monitorRunning = false
+
+/** Executa o monitoramento do DJEN se estiver ativo e pendente (ou se forçado) e notifica novidades. */
+export async function checkDjenMonitor(ctx: AppContext, force = false): Promise<MonitorRun | null> {
+  if (monitorRunning) return null
+  monitorRunning = true
+  try {
+    const r = await runDjenMonitor(ctx.db, (url, init) => net.fetch(url, init as any), { force, base: djenBase(ctx) })
+    if (r.executado) {
+      log('info', `Monitor DJEN: ${r.status}, ${r.novas} nova(s)`)
+      if (r.alerta && getSetting(ctx.db, 'notificacoes.ativas', true)) {
+        notify(ctx, r.alerta.titulo, r.alerta.mensagem)
+        markAlertsNotified(ctx.db, [r.alerta.id])
+      }
+      ctx.emit('alerts-changed')
+      ctx.emit('data-changed')
+    }
+    return r
+  } finally {
+    monitorRunning = false
+  }
+}
+
+export function startDjenMonitor(ctx: AppContext): () => void {
+  const tick = () => {
+    checkDjenMonitor(ctx).catch((e) => log('error', 'Falha no monitor DJEN', e))
+  }
+  const first = setTimeout(tick, 20000)
+  const interval = setInterval(tick, 15 * 60 * 1000)
+  return () => {
+    clearTimeout(first)
+    clearInterval(interval)
   }
 }
 

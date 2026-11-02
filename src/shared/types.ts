@@ -251,7 +251,7 @@ export type AlertLevel = 'info' | 'aviso' | 'critico'
 export interface AlertRec {
   id: number
   chave: string
-  ref_tipo: 'prazo' | 'tarefa' | 'evento' | 'sistema'
+  ref_tipo: 'prazo' | 'tarefa' | 'evento' | 'publicacao' | 'sistema'
   ref_id: number | null
   nivel: AlertLevel
   titulo: string

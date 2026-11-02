@@ -340,7 +340,7 @@ function Sobre() {
       <Card title="Privacidade e segurança">
         <ul className="small" style={{ paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 6, margin: 0 }}>
           <li>Os dados ficam somente neste computador, na pasta do perfil do Windows. Não há servidor do Juris Desktop nem telemetria.</li>
-          <li>Conexões externas só ocorrem quando você aciona: DataJud (se ativado), DJEN, Banco Central, BrasilAPI e o provedor de IA (se configurado).</li>
+          <li>Conexões externas só ocorrem quando você aciona ou ativa: DataJud (se ativado), DJEN (consulta manual ou monitoramento diário, se ativado), Banco Central, BrasilAPI e o provedor de IA (se configurado).</li>
           <li>Chaves de API são cifradas pelo cofre do Windows (DPAPI). Os logs mascaram CPF, CNPJ, e-mails, telefones e números de processo.</li>
           <li>O banco não é criptografado em disco; recomenda-se usar BitLocker e uma conta do Windows com senha.</li>
           <li>Todas as alterações importantes ficam no Registro de alterações (Auditoria).</li>
