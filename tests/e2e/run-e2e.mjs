@@ -54,8 +54,16 @@ async function shot(name) {
   await page.screenshot({ path: join(SHOTS, `${name}.png`) })
 }
 
+async function closeDialogs() {
+  for (let i = 0; i < 3 && (await page.locator('.backdrop').count()); i++) {
+    await page.keyboard.press('Escape')
+    await page.waitForTimeout(150)
+  }
+}
+
 async function step(id, nome, fn) {
   const t0 = Date.now()
+  await closeDialogs().catch(() => {})
   try {
     const detalhe = await fn()
     results.push({ id, nome, ok: true, ms: Date.now() - t0, detalhe: detalhe ?? '' })
@@ -127,7 +135,7 @@ await step('T04', 'Cadastro de processo por número CNJ e consulta', async () =>
   await page.getByRole('button', { name: 'Salvar' }).click()
   await page.getByText(/Dígito verificador inválido/).waitFor()
   await page.getByLabel('Número CNJ').fill(PROC)
-  await page.getByLabel('Cliente').selectOption({ label: 'Maria Fictícia de Teste' })
+  await page.getByLabel('Cliente', { exact: true }).selectOption({ label: 'Maria Fictícia de Teste' })
   await page.getByLabel('Título / apelido').fill('Ação de cobrança — teste')
   await page.getByRole('button', { name: 'Salvar' }).click()
   await page.getByRole('heading', { name: PROC }).waitFor()
@@ -239,8 +247,10 @@ await step('T09', 'Tarefas: criação, edição e conclusão (separadas dos praz
   await page.getByLabel('Prioridade').selectOption('alta')
   await page.getByRole('button', { name: 'Salvar' }).click()
   await page.getByText('alta').first().waitFor()
-  await page.getByRole('checkbox', { name: /Concluir Separar/ }).check()
+  await page.getByRole('checkbox', { name: /Concluir Separar/ }).click()
   await page.getByText('Nenhuma tarefa').waitFor()
+  await page.getByRole('button', { name: 'Concluídas' }).click()
+  await page.getByText('Separar documentos da cliente').waitFor()
   const all = await apiOk('tasks.list', {})
   const prazos = await apiOk('deadlines.list', {})
   if (all.length !== 1 || all[0].status !== 'concluida') throw new Error('tarefa não concluída')

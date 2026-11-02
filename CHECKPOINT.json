@@ -3,18 +3,25 @@
   "versao": "0.1.0",
   "atualizadoEm": "2026-11-02",
   "agente": "Claude Code (Opus 5.5)",
-  "fase": "Validação: testes E2E e geração do executável",
+  "fase": "Entrega 0.1.0 concluída; aguardando validação do usuário",
   "concluido": [
-    "Pesquisa de mercado (docs/PESQUISA_MERCADO.md, docs/INVENTARIO_FUNCIONALIDADES.md)",
-    "Análise do REA sem instalação (docs/ANALISE_TECNICA_REA.md)",
-    "Mapa de APIs com testes reais (docs/MAPA_APIS.md)",
-    "Banco SQLite com migrações, repositórios e auditoria",
-    "Serviços: DataJud (opt-in), DJEN, BCB/SGS, BrasilAPI CNPJ, backup, cofre DPAPI, PDF/DOCX, IA opcional",
-    "Interface completa (onboarding OAB, painel, processos, prazos, agenda, tarefas, clientes, publicações, documentos, calculadoras, IA, auditoria, configurações)",
-    "45 testes unitários aprovados"
+    "Pesquisa de mercado, inventário, análise do REA (não instalado) e mapa de APIs com testes reais (docs/)",
+    "Aplicativo completo: perfil OAB local, painel, processos, prazos, alertas, tarefas, agenda, clientes, publicações, documentos, calculadoras, auditoria, backup, IA opcional",
+    "45 testes unitários aprovados",
+    "17/17 testes E2E aprovados no executável empacotado (inclui DataJud e BCB reais)",
+    "Instalador NSIS e executável portátil gerados em dist/",
+    "Documentação: README, LICENCAS, ARQUITETURA, RESULTADOS_TESTES"
   ],
-  "emAndamento": "Execução de tests/e2e/run-e2e.mjs e build do instalador",
-  "proximaAcao": "npm run test:e2e; corrigir falhas; npm run dist; testar dist/win-unpacked/JurisDesktop.exe com E2E_EXE",
-  "ultimoBuild": null,
-  "ultimoCommit": null
+  "emAndamento": null,
+  "proximaAcao": "PROXIMAS_TAREFAS.md item 1 (validar instalação pelo Setup.exe) e item 2 (repositório privado no GitHub)",
+  "ultimoBuild": {
+    "data": "2026-11-02",
+    "instalador": "dist/JurisDesktop-Setup-0.1.0.exe",
+    "sha256Instalador": "3102232d57618ec75f4c7bda199ae76e41241a48d658d812996209ac58555268",
+    "portatil": "dist/JurisDesktop-Portable-0.1.0.exe",
+    "sha256Portatil": "25dc6838f24bff3e5855e63acb77157ddc27f078da37c4a40e95221c407a7846",
+    "assinado": false
+  },
+  "ultimoCommit": "ver git log -1",
+  "remotoGit": null
 }

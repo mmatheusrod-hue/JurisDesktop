@@ -1,0 +1,56 @@
+# Resultados dos testes — Juris Desktop 0.1.0
+
+Ambiente: Windows 11 Home Single Language (10.0.26300), Node 24.20, Electron 45.2.1 (Node 24.22.1, SQLite 3.53.4). Data: 02/11/2026. Todos os testes usaram **dados fictícios** em pasta temporária isolada (`JURIS_DATA_DIR`), sem tocar dados reais.
+
+## 1. Verificações estáticas e unitárias
+
+| Verificação | Comando | Resultado |
+|---|---|---|
+| Checagem de tipos (TypeScript 7) | `npm run typecheck` | sem erros |
+| Testes unitários | `npm test` | **45/45 aprovados** (regras de prazo e calendário, CNJ, cálculos, alertas, sugestões, CSV, ICS, validações, mascaramento de logs, auditoria, banco — CRUD, duplicidade, histórico, sincronização, documentos, backup/restauração — e conectores DataJud/BCB/DJEN com respostas simuladas e falhas de rede) |
+
+Casos de prazo conferidos manualmente (calendário de 2026): 5 dias úteis a partir de 03/11 → 10/11; 15 dias úteis a partir de 09/11 atravessando 20/11 → 01/12; 5 dias úteis a partir de 15/12 com suspensão 20/12–20/01 → 22/01/2027; disponibilização no DJe em 19/11 (20/11 feriado) → publicação 23/11, vencimento 30/11; marco em sábado → dia do começo protraído para segunda.
+
+## 2. Testes ponta a ponta no aplicativo real
+
+Roteiro: `tests/e2e/run-e2e.mjs` (Playwright `_electron`), que abre o aplicativo, usa a interface como um usuário e confere o banco pela ponte IPC. Resultado bruto: `tests/e2e/resultado-exe.json` e `tests/e2e/resultado-dev.json`.
+
+**Execução final contra o executável empacotado** `dist/win-unpacked/JurisDesktop.exe` (mesmo conteúdo do instalador), com consultas online: **17/17 aprovados** (02/11/2026, 20:14 UTC). A mesma bateria (15 cenários offline) também passou no Electron de desenvolvimento.
+
+| # | Critério do projeto | Cenário | Resultado |
+|---|---|---|---|
+| T01 | Primeira execução e cadastro da OAB | Tela inicial só com Número e UF da OAB (sem senha); validação de campo obrigatório; abre o painel com estado vazio | ✔ |
+| T02 | Reinicialização e persistência | Fecha e reabre o app: vai direto ao painel com OAB 123456/SP | ✔ |
+| T03 | Cadastro e edição de clientes | CPF inválido rejeitado; cliente criado; telefone editado; histórico do cadastro | ✔ |
+| T04 | Inclusão e consulta de processos | Dígito verificador inválido rejeitado; processo criado (TJSP identificado pelo número); busca; duplicidade bloqueada | ✔ |
+| T05 | Central Inteligente de Prazos | Movimentação "sentença" sugere apelação e embargos; marcar como analisada | ✔ |
+| T06 | Prazos judiciais | Cálculo sugerido (marco em feriado protraído; 15 dias úteis → 25/11/2026); salvo como não confirmado; duplicidade bloqueada; confirmação exige fonte; histórico | ✔ |
+| T07 | Funcionamento dos alertas | Prazo vencendo hoje → notificação do Windows emitida + faixa crítica persistente; nova verificação não duplica; simulação do dia seguinte gera alerta de "vencido"; faixa some após "Ciente" | ✔ |
+| T08 | Evidência de conclusão | Cumprimento sem evidência é recusado; com protocolo é registrado | ✔ |
+| T09 | Tarefas (separadas de prazos) | Criar, editar prioridade, concluir; não aparece entre prazos | ✔ |
+| T10 | Agenda | Compromisso aparece na visão mensal; semana/dia; exportação `.ics` válida | ✔ |
+| T11 | Documentos | Importação de arquivo; modelo "Procuração" preenchido com cliente e OAB; PDF (`%PDF-`) e DOCX (`PK`) gerados e salvos | ✔ |
+| T12 | Calculadoras | R$ 1.000,00 com índices 1%, 2%, −0,5% → R$ 1.025,05; recusa calcular com índice faltante | ✔ |
+| T13 | Auditoria da rotina | Pendências priorizadas e relatório PDF | ✔ |
+| T14 | Backup e restauração | Backup verificado (integrity_check); arquivo falso rejeitado; restauração devolve o estado anterior | ✔ |
+| T15 | Operação sem internet / APIs indisponíveis | App iniciado com proxy inválido: DataJud e DJEN retornam "indisponível" com mensagem clara; cadastro local continua funcionando; processo marcado "Fonte indisponível" | ✔ |
+| T16 | Integração real DataJud | Processo público 0021535-29.2019.4.01.3500 (TRF1): "Apelação Cível", 75 movimentações importadas (graus G1 e G2), fonte "CNJ / DataJud"; resposta em ~32 s | ✔ |
+| T17 | Integração real Banco Central | 6 meses de IPCA (SGS 433) gravados com fonte e data | ✔ |
+| — | Abertura do executável no Windows | `JurisDesktop.exe` (pasta `win-unpacked`) aberto em todos os cenários acima; `JurisDesktop-Portable-0.1.0.exe` aberto em teste de fumaça (janela "Juris Desktop", banco criado) | ✔ |
+
+## 3. Artefatos
+
+| Arquivo | Tamanho | SHA-256 |
+|---|---|---|
+| `dist/JurisDesktop-Setup-0.1.0.exe` | 121,5 MB | `3102232d57618ec75f4c7bda199ae76e41241a48d658d812996209ac58555268` |
+| `dist/JurisDesktop-Portable-0.1.0.exe` | 110,6 MB | `25dc6838f24bff3e5855e63acb77157ddc27f078da37c4a40e95221c407a7846` |
+
+Capturas de tela da execução em `docs/telas/`.
+
+## 4. O que não foi testado
+
+- **Instalação via `JurisDesktop-Setup-0.1.0.exe`**: não executada nesta máquina para não criar atalhos e registro de desinstalação sem autorização. O conteúdo instalado é o mesmo testado em `win-unpacked`.
+- **Consulta real ao DJEN por OAB**: não executada para não consultar a OAB de uma pessoa real; o endpoint, os parâmetros e o formato foram testados pelo levantamento de APIs (`docs/MAPA_APIS.md`) e o conector tem testes com respostas simuladas e de indisponibilidade.
+- **Assistente de IA**: não testado com chave real (exige conta e cobrança do usuário); validações de configuração/consentimento cobertas pela interface.
+- **Exibição visual da notificação do Windows**: a emissão é verificada (registro interno do teste); a aparência do aviso na Central de Ações não é capturável no teste automatizado.
+- **Executáveis sem assinatura digital**: o SmartScreen pode alertar na primeira execução.

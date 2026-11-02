@@ -59,9 +59,10 @@ export function Agenda() {
   }
   const title = (() => {
     const d = parseISODate(anchor)
-    if (view === 'mes') return `${MONTHS_PT[d.getUTCMonth()]} de ${d.getUTCFullYear()}`
+    const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+    if (view === 'mes') return `${cap(MONTHS_PT[d.getUTCMonth()])} de ${d.getUTCFullYear()}`
     if (view === 'semana') return `${formatBR(de)} a ${formatBR(ate)}`
-    return `${WEEKDAYS_PT[d.getUTCDay()]}, ${formatBR(anchor)}`
+    return `${cap(WEEKDAYS_PT[d.getUTCDay()])}, ${formatBR(anchor)}`
   })()
 
   const openItem = async (i: AgendaItem) => {
@@ -106,7 +107,7 @@ export function Agenda() {
         <button className="btn btn-sm" onClick={() => move(-1)} aria-label="Anterior"><ChevronLeft size={16} /></button>
         <button className="btn btn-sm" onClick={() => setAnchor(today)}>Hoje</button>
         <button className="btn btn-sm" onClick={() => move(1)} aria-label="Próximo"><ChevronRight size={16} /></button>
-        <h2 style={{ textTransform: 'capitalize', minWidth: 220 }}>{title}</h2>
+        <h2 style={{ minWidth: 220 }}>{title}</h2>
         <span className="spacer" />
         <div className="legend">
           <span><i style={{ background: 'var(--danger)' }} />Prazo judicial</span>

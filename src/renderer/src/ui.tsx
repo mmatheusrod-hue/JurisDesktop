@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { X, Inbox, CheckCircle2, AlertTriangle, Info } from 'lucide-react'
 import { cx } from './lib'
 import type { Urgencia } from '../../shared/prazos'
@@ -37,7 +37,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([])
   const push = useCallback((text: string, kind: ToastKind = 'info') => {
     const id = Date.now() + Math.random()
-    setItems((x) => [...x, { id, kind, text }])
+    setItems((x) => [...x.slice(-3), { id, kind, text }])
     setTimeout(() => setItems((x) => x.filter((t) => t.id !== id)), kind === 'error' ? 7000 : 4000)
   }, [])
   return (
@@ -159,6 +159,7 @@ export function PromptDialog({
   const [v, setV] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
+  const inputId = useId()
   const submit = async () => {
     if (required && !v.trim()) return setErr('Campo obrigatório.')
     setBusy(true)
@@ -184,11 +185,11 @@ export function PromptDialog({
     >
       {message && <div>{message}</div>}
       {label && (
-        <Field label={label} error={err}>
+        <Field label={label} error={err} htmlFor={inputId}>
           {multiline ? (
-            <textarea className="textarea" value={v} onChange={(e) => setV(e.target.value)} placeholder={placeholder} />
+            <textarea id={inputId} className="textarea" value={v} onChange={(e) => setV(e.target.value)} placeholder={placeholder} />
           ) : (
-            <input className="input" value={v} onChange={(e) => setV(e.target.value)} placeholder={placeholder} onKeyDown={(e) => e.key === 'Enter' && submit()} />
+            <input id={inputId} className="input" value={v} onChange={(e) => setV(e.target.value)} placeholder={placeholder} onKeyDown={(e) => e.key === 'Enter' && submit()} />
           )}
         </Field>
       )}

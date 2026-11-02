@@ -13,7 +13,7 @@
 // a menos que o usuário os cadastre. Por isso o resultado é sempre marcado como "não confirmado".
 
 import type { ISODate, Contagem } from './types'
-import { addDays, parseISODate, toISODate, weekday, isValidISODate } from './dates'
+import { addDays, parseISODate, toISODate, weekday, isValidISODate, formatBR } from './dates'
 
 export type DayKind = 'nacional' | 'forense' | 'justica_federal' | 'local' | 'suspensao' | 'expediente_reduzido'
 
@@ -236,7 +236,7 @@ export function calcularPrazo(input: DeadlineCalcInput): DeadlineCalcResult {
     if (motivo) {
       const novo = cal.nextFullBusinessDay(diaDoComeco)
       memoria.push({ data: diaDoComeco, contado: false, observacao: `Marco em dia sem expediente normal (${motivo}); protraído (CPC art. 224, §1º)` })
-      avisos.push(`O marco informado (${diaDoComeco}) cai em dia sem expediente normal: ${motivo}. O dia do começo foi protraído para ${novo}.`)
+      avisos.push(`O marco informado (${formatBR(diaDoComeco)}) cai em dia sem expediente normal: ${motivo}. O dia do começo foi protraído para ${formatBR(novo)}.`)
       diaDoComeco = novo
     }
     memoria.push({ data: diaDoComeco, contado: false, observacao: 'Dia do começo — excluído da contagem (CPC art. 224)' })
@@ -267,7 +267,7 @@ export function calcularPrazo(input: DeadlineCalcInput): DeadlineCalcResult {
   const motivoVenc = cal.nonBusinessReason(vencimento) ?? cal.reducedReason(vencimento)
   if (motivoVenc) {
     const novo = cal.nextFullBusinessDay(vencimento)
-    memoria.push({ data: novo, contado: false, observacao: `Vencimento prorrogado: ${vencimento} sem expediente normal (${motivoVenc}) — CPC art. 224, §1º` })
+    memoria.push({ data: novo, contado: false, observacao: `Vencimento prorrogado: ${formatBR(vencimento)} sem expediente normal (${motivoVenc}) — CPC art. 224, §1º` })
     vencimento = novo
   }
 

@@ -9,6 +9,9 @@ files:
   - "!out/**/*.map"
   - package.json
 asar: true
+extraResources:
+  - from: build/THIRD_PARTY_LICENSES.txt
+    to: THIRD_PARTY_LICENSES.txt
 npmRebuild: false
 nodeGypRebuild: false
 extraMetadata:

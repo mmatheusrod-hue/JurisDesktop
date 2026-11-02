@@ -1,0 +1,114 @@
+{
+  "quando": "2026-11-02T20:01:12.656Z",
+  "alvo": "electron-dev",
+  "online": false,
+  "total": 15,
+  "aprovados": 15,
+  "resultados": [
+    {
+      "id": "T01",
+      "nome": "Primeira execução exibe apenas OAB e UF e abre o painel",
+      "ok": true,
+      "ms": 1360,
+      "detalhe": "sem login/senha; validação de campo obrigatório; painel com estado vazio"
+    },
+    {
+      "id": "T02",
+      "nome": "Reabertura vai direto ao painel com o perfil salvo",
+      "ok": true,
+      "ms": 168,
+      "detalhe": "perfil persistido no SQLite local"
+    },
+    {
+      "id": "T03",
+      "nome": "Cadastro, validação e edição de cliente",
+      "ok": true,
+      "ms": 910,
+      "detalhe": "CPF inválido rejeitado; cliente criado e editado"
+    },
+    {
+      "id": "T04",
+      "nome": "Cadastro de processo por número CNJ e consulta",
+      "ok": true,
+      "ms": 883,
+      "detalhe": "0001234-03.2026.8.26.0100 → TJSP; dígito inválido rejeitado; duplicidade bloqueada"
+    },
+    {
+      "id": "T05",
+      "nome": "Movimentação manual e sugestão de prazo (Central Inteligente)",
+      "ok": true,
+      "ms": 1365,
+      "detalhe": "sugestões: apelação e embargos; movimentação marcada como analisada"
+    },
+    {
+      "id": "T06",
+      "nome": "Prazo judicial com cálculo sugerido, confirmação e histórico",
+      "ok": true,
+      "ms": 6312,
+      "detalhe": "vencimento sugerido 2026-11-25 (15 dias úteis); duplicidade bloqueada; confirmação com fonte e histórico"
+    },
+    {
+      "id": "T07",
+      "nome": "Alertas: prazo vencendo hoje gera alerta crítico persistente e notificação",
+      "ok": true,
+      "ms": 1850,
+      "detalhe": "notificação do Windows emitida (2); sem duplicidade; D+1 gerou 1 alerta(s) de vencido; faixa some após ciência"
+    },
+    {
+      "id": "T08",
+      "nome": "Cumprimento exige evidência",
+      "ok": true,
+      "ms": 375,
+      "detalhe": "cumprimento registrado com evidência"
+    },
+    {
+      "id": "T09",
+      "nome": "Tarefas: criação, edição e conclusão (separadas dos prazos)",
+      "ok": true,
+      "ms": 619,
+      "detalhe": "tarefa criada, editada e concluída; não aparece entre prazos"
+    },
+    {
+      "id": "T10",
+      "nome": "Agenda: compromisso, visão mensal e exportação .ics",
+      "ok": true,
+      "ms": 1024,
+      "detalhe": "4 itens exportados para .ics"
+    },
+    {
+      "id": "T11",
+      "nome": "Documentos: importação, geração por modelo (PDF e DOCX)",
+      "ok": true,
+      "ms": 2114,
+      "detalhe": "1 importado; PDF 35872 B e DOCX 10447 B gerados e salvos"
+    },
+    {
+      "id": "T12",
+      "nome": "Calculadora com índices informados (sem internet) e memória",
+      "ok": true,
+      "ms": 739,
+      "detalhe": "R$ 1.000,00 → R$ 1.025,05; recusa calcular sem índice"
+    },
+    {
+      "id": "T13",
+      "nome": "Auditoria da rotina gera pendências priorizadas e PDF",
+      "ok": true,
+      "ms": 741,
+      "detalhe": "1 pendência(s): {\"critica\":0,\"alta\":1,\"media\":0,\"baixa\":0}"
+    },
+    {
+      "id": "T14",
+      "nome": "Backup íntegro e restauração",
+      "ok": true,
+      "ms": 60,
+      "detalhe": "backup 237568 B verificado; arquivo falso rejeitado; restauração devolveu o estado anterior"
+    },
+    {
+      "id": "T15",
+      "nome": "Sem internet: funções locais operam e integrações informam indisponibilidade",
+      "ok": true,
+      "ms": 373,
+      "detalhe": "DataJud: \"Sem acesso à API DataJud: Falha de rede: net::ERR_PROXY_CONNECTION_FAI…\"; DJEN: indisponível; cadastro local ok (#2); processo marcado \"indisponivel\""
+    }
+  ]
+}

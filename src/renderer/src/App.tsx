@@ -128,7 +128,7 @@ function Shell({ profile, integrity, onProfile }: { profile: Profile; integrity:
                 {unread.length > 0 && <span className="dot">{unread.length}</span>}
               </button>
               <button className="profile-chip btn-ghost" style={{ cursor: 'pointer' }} onClick={() => go({ page: 'configuracoes', tab: 'perfil' })} title="Perfil local">
-                <span className="avatar">{(profile.nome ?? 'OAB').slice(0, 2).toUpperCase()}</span>
+                <span className="avatar">{profile.nome ? profile.nome.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase() : profile.oab_uf}</span>
                 <span>
                   {profile.nome ? <b>{profile.nome}</b> : <b>Perfil local</b>} · OAB {profile.oab_numero}/{profile.oab_uf}
                 </span>
