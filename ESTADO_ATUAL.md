@@ -27,11 +27,11 @@ Todas em `devDependencies` (o bundle embute o necessário). Lista e licenças em
 02/11/2026 — `dist/JurisDesktop-Setup-0.1.0.exe` (SHA-256 3102232d…5268) e `dist/JurisDesktop-Portable-0.1.0.exe` (SHA-256 25dc6838…7846). Sem assinatura digital.
 
 ## 9. Último commit
-Ver `git log -1` (repositório local `main`; sem remoto configurado).
+Ver `git log -1`. Remoto: repositório **privado** https://github.com/mmatheusrod-hue/JurisDesktop (`main` sincronizada em 02/11/2026). Autor dos commits configurado só neste repositório (`git config` local): `mmatheusrod-hue` com e-mail privado `noreply` do GitHub.
 
 ## 10. Próxima atividade prioritária
 Ver `PROXIMAS_TAREFAS.md` — item 1.
 
 ## Problemas conhecidos do ambiente de desenvolvimento
 - Janelas `offscreen`/transparentes do Electron não carregam páginas neste computador; por isso o ícone é gerado em Node puro (`scripts/make-icon.mjs`).
-- `gh` (GitHub CLI) não está instalado; o repositório ainda não tem remoto.
+- GitHub CLI 2.103.3 instalado em `C:\Program Files\GitHub CLI\gh.exe` (login no cofre do Windows). O Git global não foi configurado para usar o `gh`; para publicar, use o comando de push registrado em `CHECKPOINT.json` (`remotoGit.comandoPush`) ou rode `gh auth setup-git` uma vez.

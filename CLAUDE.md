@@ -19,3 +19,8 @@ Leia primeiro: `HANDOFF_CLAUDE.md`, `ESTADO_ATUAL.md`, `PROXIMAS_TAREFAS.md`, `C
 - `npm run test:e2e` — testes ponta a ponta reais no Electron (playwright-core). `E2E_EXE=dist/win-unpacked/JurisDesktop.exe` testa o executável.
 - `npm run dist` — gera `dist/JurisDesktop-Setup-<versão>.exe` (NSIS) e `dist/JurisDesktop-Portable-<versão>.exe`.
 - `node scripts/make-icon.mjs` — regenera `build/icon.ico` e `build/icon.png`.
+
+## Repositório
+Privado em https://github.com/mmatheusrod-hue/JurisDesktop (branch `main`). Publicar após commit:
+`git -c credential.helper= -c "credential.helper=!'C:/Program Files/GitHub CLI/gh.exe' auth git-credential" push`
+(o Git global não está configurado para o GitHub CLI). Nunca publique `dist/`, bancos `*.db`, backups ou dados reais.

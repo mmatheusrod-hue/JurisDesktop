@@ -5,7 +5,7 @@ Concluídas nesta rodada: testes E2E (17/17), instalador e portátil, documenta�
 | # | Prioridade | Objetivo | Arquivos envolvidos | Critério de conclusão | Dependências | Testes necessários | Estado |
 |---|---|---|---|---|---|---|---|
 | 1 | P0 | Validar a instalação pelo `Setup.exe` numa máquina/conta de teste | dist/, electron-builder.yml | Instala, cria atalhos, abre, desinstala mantendo dados | Autorização do usuário | Roteiro manual + E2E com o exe instalado | pendente |
-| 2 | P0 | Publicar repositório privado no GitHub | .git | `git push` confirmado | Conta GitHub e autorização; instalar `gh` ou usar token do usuário | `git ls-remote` | pendente |
+| 2 | P0 | Publicar repositório privado no GitHub | .git | `git push` confirmado | — | `git ls-remote` | **concluído** (https://github.com/mmatheusrod-hue/JurisDesktop, privado) |
 | 3 | P1 | Assinatura digital do executável | electron-builder.yml | SmartScreen sem alerta de fornecedor desconhecido | Certificado de assinatura de código | Instalação em máquina limpa | pendente |
 | 4 | P1 | Monitoramento automático do DJEN (agendado, por dia) | src/main/scheduler.ts, services/djen.ts | Consulta diária respeitando 20 req/min, alerta de novas publicações | — | Unitários + E2E com DJEN simulado | pendente |
 | 5 | P1 | Lixeira (exclusão reversível) para processos/clientes/documentos | src/main/store/*, telas | Exclusões vão para lixeira com restauração | — | Unitários + E2E | pendente |

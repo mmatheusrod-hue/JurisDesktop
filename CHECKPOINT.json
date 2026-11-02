@@ -13,7 +13,7 @@
     "Documentação: README, LICENCAS, ARQUITETURA, RESULTADOS_TESTES"
   ],
   "emAndamento": null,
-  "proximaAcao": "PROXIMAS_TAREFAS.md item 1 (validar instalação pelo Setup.exe) e item 2 (repositório privado no GitHub)",
+  "proximaAcao": "PROXIMAS_TAREFAS.md item 1 (validar instalação pelo Setup.exe)",
   "ultimoBuild": {
     "data": "2026-11-02",
     "instalador": "dist/JurisDesktop-Setup-0.1.0.exe",
@@ -22,6 +22,12 @@
     "sha256Portatil": "25dc6838f24bff3e5855e63acb77157ddc27f078da37c4a40e95221c407a7846",
     "assinado": false
   },
-  "ultimoCommit": "ver git log -1",
-  "remotoGit": null
+  "ultimoCommit": "ver git log -1 (main sincronizada com origin/main)",
+  "remotoGit": {
+    "url": "https://github.com/mmatheusrod-hue/JurisDesktop",
+    "visibilidade": "privado",
+    "branch": "main",
+    "sincronizadoEm": "2026-11-02",
+    "comandoPush": "git -c credential.helper= -c \"credential.helper=!'C:/Program Files/GitHub CLI/gh.exe' auth git-credential\" push"
+  }
 }
