@@ -7,7 +7,7 @@ import { URGENCIA_LABEL } from '../../shared/prazos'
 // ───────── Navegação ─────────
 export type PageId =
   | 'dashboard' | 'processos' | 'processo' | 'prazos' | 'tarefas' | 'agenda' | 'clientes' | 'cliente'
-  | 'publicacoes' | 'documentos' | 'calculadoras' | 'assistente' | 'auditoria' | 'configuracoes' | 'alertas'
+  | 'publicacoes' | 'documentos' | 'calculadoras' | 'assistente' | 'auditoria' | 'configuracoes' | 'alertas' | 'descoberta'
 export interface Route {
   page: PageId
   id?: number

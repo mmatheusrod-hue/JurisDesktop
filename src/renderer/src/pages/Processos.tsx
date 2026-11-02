@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Plus, RefreshCw, Upload, Pencil, Trash2, ArrowLeft, Lightbulb, CheckCheck, Scale, Info } from 'lucide-react'
+import { Plus, RefreshCw, Upload, Pencil, Trash2, ArrowLeft, Lightbulb, CheckCheck, Scale, Info, Radar } from 'lucide-react'
 import { call } from '../api'
 import { Card, Empty, Loading, ErrorNote, PageHeader, useNav, Modal, Badge, SyncBadge, Tabs, Field, useToast, UrgencyBadge, ConfirmBadge } from '../ui'
 import { useAsync, formatCnj, formatBR, fmtDateTime, fmtMoney, todayLocal, useDebounced, relDays } from '../lib'
@@ -54,6 +54,7 @@ export function Processos() {
   return (
     <div className="page">
       <PageHeader title="Processos" sub="Cadastro por número CNJ, com consulta opcional à API Pública do DataJud. A busca automática por OAB não é garantida por nenhuma fonte pública — use também Publicações e a importação de planilha.">
+        <button className="btn" onClick={() => go({ page: 'descoberta' })}><Radar size={15} /> Descobrir pela OAB</button>
         <button className="btn" onClick={importar}><Upload size={15} /> Importar CSV</button>
         <button className="btn" onClick={syncAll} disabled={busy}><RefreshCw size={15} className={busy ? 'spin' : ''} /> {busy ? 'Consultando…' : 'Atualizar ativos (DataJud)'}</button>
         <button className="btn btn-primary" onClick={() => setForm(true)}><Plus size={15} /> Cadastrar processo</button>

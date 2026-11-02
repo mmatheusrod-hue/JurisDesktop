@@ -25,7 +25,19 @@ import { createBackup, defaultBackupName, inspectBackup, listBackups, pruneAutoB
 import { htmlToPdf, textToDocx, wrapHtml, escapeHtml } from './services/exporter'
 import { getSecret, setSecret, hasSecret, secretsAvailable } from './services/secrets'
 import { askAssistant, AI_PROVIDERS, type AiProvider } from './services/ai'
-import { runAlertCheck, checkDjenMonitor, djenBase } from './scheduler'
+import { runAlertCheck, checkDjenMonitor, djenBase, notify } from './scheduler'
+import * as disc from './store/discovery'
+import { listConnectors } from './connectors/registry'
+import { runDiscovery, type DiscoveryProgress } from './services/discovery'
+
+/** Varredura de descoberta em andamento (uma por vez). */
+let descoberta: { cancelar: boolean; progresso: DiscoveryProgress | null } | null = null
+
+/** Intervalo entre consultas ao DJEN na varredura; reduzido apenas em modo de teste com DJEN simulado. */
+function discoveryInterval(ctx: AppContext): number {
+  const v = Number(process.env.JURIS_DISCOVERY_INTERVAL_MS)
+  return ctx.testMode && process.env.JURIS_DJEN_BASE && Number.isFinite(v) && v >= 0 ? v : 3200
+}
 import { monitorAtivo, monitorState } from './services/monitor'
 import { proximaVerificacao } from '../shared/monitor'
 import { log } from './services/logger'
@@ -421,6 +433,60 @@ export function createApi(ctx: AppContext) {
       core.audit(db(), 'publicacoes', null, 'consulta DJEN', `${de} a ${ate}: ${r.status}, ${saved.novas} nova(s)`)
       return { ...r, itens: undefined, recebidas: r.itens.length, novas: saved.novas, vinculadas: saved.vinculadas }
     },
+    // ───────── Descoberta de processos pela OAB ─────────
+    'discovery.connectors': () => listConnectors(db()),
+    'discovery.status': () => ({
+      ativa: !!descoberta,
+      progresso: descoberta?.progresso ?? null,
+      contagens: disc.discoveredCounts(db()),
+      ultima: disc.listRuns(db(), 1)[0] ?? null,
+      intervaloMs: discoveryInterval(ctx)
+    }),
+    'discovery.runs': (limit?: number) => disc.listRuns(db(), limit),
+    'discovery.list': (f?: Parameters<typeof disc.listDiscovered>[1]) => disc.listDiscovered(db(), f),
+    'discovery.start': (de: string, ate: string, retomarRunId?: number | null) => {
+      if (descoberta) throw new AppError('EM_ANDAMENTO', 'Já existe uma varredura em andamento.')
+      const estado = { cancelar: false, progresso: null as DiscoveryProgress | null }
+      descoberta = estado
+      runDiscovery(db(), {
+        de,
+        ate,
+        retomarRunId: retomarRunId ?? null,
+        fetchFn,
+        base: djenBase(ctx),
+        intervaloMs: discoveryInterval(ctx),
+        cancelado: () => estado.cancelar,
+        onProgress: (p) => {
+          estado.progresso = p
+          ctx.emit('discovery-progress', p)
+        }
+      })
+        .then((r) => {
+          ctx.emit('discovery-done', r)
+          ctx.emit('data-changed')
+          if (r.novos > 0 && core.getSetting(db(), 'notificacoes.ativas', true))
+            notify(ctx, `${r.novos} processo(s) encontrado(s) pela OAB`, `Varredura do DJEN (${formatBR(r.de)} a ${formatBR(r.ate)}). Revise e importe em Descoberta por OAB.`)
+        })
+        .catch((e) => {
+          log('error', 'Falha na descoberta', e)
+          ctx.emit('discovery-done', { status: 'falhou', mensagem: (e as Error).message })
+        })
+        .finally(() => {
+          descoberta = null
+        })
+      return { iniciada: true }
+    },
+    'discovery.cancel': () => {
+      if (descoberta) descoberta.cancelar = true
+      return true
+    },
+    'discovery.import': (ids: number[]) => {
+      const r = disc.importDiscovered(db(), ids)
+      ctx.emit('data-changed')
+      return r
+    },
+    'discovery.setStatus': (ids: number[], status: 'pendente' | 'ignorado') => (disc.setDiscoveredStatus(db(), ids, status), true),
+
     'publications.monitorStatus': () => {
       const ativo = monitorAtivo(db())
       const estado = monitorState(db())

@@ -6,6 +6,7 @@ import { AppError, integrityCheck } from './db'
 import { createApi, runAutoBackup } from './api'
 import { startScheduler, runAlertCheck, notify, startDjenMonitor, checkDjenMonitor } from './scheduler'
 import { seedTemplates } from './store/extras'
+import { markInterruptedRuns } from './store/discovery'
 import { getSetting } from './store/core'
 import { initLogger, log } from './services/logger'
 import { redact } from '../shared/redact'
@@ -52,6 +53,7 @@ async function boot() {
   const integ = integrityCheck(ctx.db)
   if (integ !== 'ok') log('error', `Verificação de integridade do banco: ${integ}`)
   seedTemplates(ctx.db)
+  markInterruptedRuns(ctx.db)
 
   // A interface não precisa de nenhuma permissão do navegador (câmera, microfone, geolocalização...).
   session.defaultSession.setPermissionRequestHandler((_wc, _perm, cb) => cb(false))

@@ -30,7 +30,8 @@ export function Dashboard({ profile }: { profile: Profile }) {
             icon={<Gavel size={22} />}
             action={
               <div className="actions" style={{ justifyContent: 'center' }}>
-                <button className="btn btn-primary" onClick={() => go({ page: 'processos', open: 'novo' })}>Cadastrar processo pelo número CNJ</button>
+                <button className="btn btn-primary" onClick={() => go({ page: 'descoberta' })}>Descobrir meus processos pela OAB</button>
+                <button className="btn" onClick={() => go({ page: 'processos', open: 'novo' })}>Cadastrar processo pelo número CNJ</button>
                 <button className="btn" onClick={() => go({ page: 'processos', open: 'importar' })}>Importar planilha CSV</button>
                 <button className="btn" onClick={() => go({ page: 'publicacoes' })}>Buscar publicações pela OAB</button>
               </div>

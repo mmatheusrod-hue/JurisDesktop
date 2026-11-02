@@ -7,6 +7,7 @@ import { consultarDjen, DJEN_BASE } from './djen'
 import { getProfile, getSetting, setSetting, audit } from '../store/core'
 import { upsertPublications, getPublication, registrarPublicacaoNoProcesso } from '../store/extras'
 import { insertAlerts } from '../store/prazos'
+import { upsertDiscovered } from '../store/discovery'
 import { monitorDue, monitorRange, MONITOR_INICIAL, type MonitorState } from '../../shared/monitor'
 import { todayLocal, formatBR } from '../../shared/dates'
 import { formatCnj } from '../../shared/cnj'
@@ -19,6 +20,7 @@ export interface MonitorRun {
   novas: number
   vinculadas: number
   movimentacoes: number
+  processosNovos?: number
   periodo?: { de: string; ate: string }
   alerta?: AlertRec | null
 }
@@ -56,6 +58,7 @@ export async function runDjenMonitor(db: DB, fetchFn: FetchFn, opts: { now?: Dat
   let novas = 0
   let vinculadas = 0
   let movimentacoes = 0
+  let processosNovos = 0
   let alerta: AlertRec | null = null
 
   if (r.status === 'ok') {
@@ -64,6 +67,8 @@ export async function runDjenMonitor(db: DB, fetchFn: FetchFn, opts: { now?: Dat
     vinculadas = saved.vinculadas
     const pubs = saved.novasIds.map((id) => getPublication(db, id))
     for (const p of pubs) if (registrarPublicacaoNoProcesso(db, p)) movimentacoes++
+    // Processos citados que ainda não estão em "Meus processos" entram na lista de descobertos para revisão.
+    processosNovos = r.itens.length ? upsertDiscovered(db, r.itens, 'djen', null).inseridosPendentes : 0
     novoEstado.ultimoDiaOk = hoje
     novoEstado.ultimoSucessoEm = now.toISOString()
     novoEstado.ultimasNovas = novas
@@ -79,7 +84,7 @@ export async function runDjenMonitor(db: DB, fetchFn: FetchFn, opts: { now?: Dat
           ref_id: null,
           nivel: 'aviso',
           titulo: `${novas} nova(s) publicação(ões) no DJEN`,
-          mensagem: `${amostra}${novas > 3 ? ` e mais ${novas - 3}` : ''}. Analise em Publicações e cadastre os prazos.${vinculadas ? ` ${vinculadas} já vinculada(s) a processos cadastrados.` : ''}`
+          mensagem: `${amostra}${novas > 3 ? ` e mais ${novas - 3}` : ''}. Analise em Publicações e cadastre os prazos.${vinculadas ? ` ${vinculadas} já vinculada(s) a processos cadastrados.` : ''}${processosNovos ? ` ${processosNovos} processo(s) novo(s) encontrado(s) para revisar em Descoberta por OAB.` : ''}`
         }
       ])
       alerta = inserido ?? null
@@ -89,5 +94,5 @@ export async function runDjenMonitor(db: DB, fetchFn: FetchFn, opts: { now?: Dat
   setSetting(db, 'djen.monitor', novoEstado)
   setSetting(db, 'djen.ultimaConsulta', { at: now.toISOString(), de: periodo.de, ate: periodo.ate, status: r.status, mensagem: r.mensagem })
   audit(db, 'publicacoes', null, `monitor DJEN${opts.force ? ' (manual)' : ''}`, `${periodo.de} a ${periodo.ate}: ${r.status}, ${novas} nova(s)`)
-  return { executado: true, status: r.status, mensagem: r.mensagem, novas, vinculadas, movimentacoes, periodo, alerta }
+  return { executado: true, status: r.status, mensagem: r.mensagem, novas, vinculadas, movimentacoes, processosNovos, periodo, alerta }
 }

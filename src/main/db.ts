@@ -1,5 +1,7 @@
 // Banco local SQLite (módulo nativo node:sqlite do Node/Electron — sem dependências nativas externas).
 import { DatabaseSync } from 'node:sqlite'
+import { mkdirSync } from 'node:fs'
+import { join, dirname } from 'node:path'
 
 export type DB = DatabaseSync
 export type Params = Record<string, unknown>
@@ -194,14 +196,60 @@ const MIGRATIONS: string[] = [
     created_at TEXT NOT NULL
   );
   CREATE INDEX ix_publications_data ON publications(data_disponibilizacao);
+  `,
+  // v2 — descoberta de processos pela OAB (somente tabelas novas; nada da v1 é alterado)
+  `
+  CREATE TABLE discovery_runs (
+    id INTEGER PRIMARY KEY,
+    oab_numero TEXT NOT NULL, oab_uf TEXT NOT NULL,
+    de TEXT NOT NULL, ate TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'executando',
+    fontes TEXT NOT NULL,
+    dias_total INTEGER NOT NULL DEFAULT 0, dias_ok INTEGER NOT NULL DEFAULT 0, dias_falha INTEGER NOT NULL DEFAULT 0,
+    comunicacoes INTEGER NOT NULL DEFAULT 0,
+    encontrados INTEGER NOT NULL DEFAULT 0, novos INTEGER NOT NULL DEFAULT 0, existentes INTEGER NOT NULL DEFAULT 0,
+    mensagem TEXT,
+    started_at TEXT NOT NULL, finished_at TEXT
+  );
+  CREATE TABLE discovery_days (
+    run_id INTEGER NOT NULL REFERENCES discovery_runs(id) ON DELETE CASCADE,
+    fonte TEXT NOT NULL, dia TEXT NOT NULL,
+    status TEXT NOT NULL, itens INTEGER NOT NULL DEFAULT 0, mensagem TEXT, at TEXT NOT NULL,
+    PRIMARY KEY (run_id, fonte, dia)
+  );
+  CREATE TABLE discovered_processes (
+    id INTEGER PRIMARY KEY,
+    numero_cnj TEXT NOT NULL UNIQUE,
+    tribunal TEXT, orgao TEXT, classe TEXT,
+    primeira_data TEXT, ultima_data TEXT,
+    ocorrencias INTEGER NOT NULL DEFAULT 0,
+    fontes TEXT NOT NULL,
+    ultimo_tipo TEXT,
+    status TEXT NOT NULL DEFAULT 'pendente' CHECK (status IN ('pendente','importado','ignorado')),
+    process_id INTEGER REFERENCES processes(id) ON DELETE SET NULL,
+    run_id INTEGER REFERENCES discovery_runs(id) ON DELETE SET NULL,
+    created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+  );
+  CREATE INDEX ix_discovered_status ON discovered_processes(status, ultima_data);
   `
 ]
 
 export function openDatabase(file: string): DB {
   const db = new DatabaseSync(file)
   db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000; PRAGMA synchronous = NORMAL;')
+  backupBeforeMigration(db, file)
   migrate(db)
   return db
+}
+
+/** Antes de migrar um banco existente para uma versão nova de esquema, guarda uma cópia íntegra. */
+function backupBeforeMigration(db: DB, file: string) {
+  const v = schemaVersion(db)
+  if (v === 0 || v >= MIGRATIONS.length || file === ':memory:') return
+  const dir = join(dirname(file), 'backups')
+  mkdirSync(dir, { recursive: true })
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)
+  db.prepare('VACUUM INTO ?').run(join(dir, `pre-migracao-v${v}-para-v${MIGRATIONS.length}-${stamp}.jdbackup`))
 }
 
 export function schemaVersion(db: DB): number {

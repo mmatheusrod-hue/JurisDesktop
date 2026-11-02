@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   LayoutDashboard, Scale, CalendarClock, ListChecks, CalendarDays, Users, Newspaper, FileText, Calculator, Bot,
-  ShieldCheck, Settings, Bell, Search, AlertTriangle, CheckCheck, X, FolderOpen, Gavel, User, File
+  ShieldCheck, Settings, Bell, Search, AlertTriangle, CheckCheck, X, FolderOpen, Gavel, User, File, Radar
 } from 'lucide-react'
+import { Descoberta } from './pages/Descoberta'
 import { call, onEvent, startupInfo } from './api'
 import { Nav, type Route, type PageId, Logo, useToast, Loading, Badge, useNav } from './ui'
 import { useAsync, useDebounced, cx, fmtDateTime, formatCnj } from './lib'
@@ -37,6 +38,7 @@ const NAV: { id: PageId; label: string; icon: any; section?: string }[] = [
   { id: 'dashboard', label: 'Painel', icon: LayoutDashboard, section: 'Escritório' },
   { id: 'prazos', label: 'Central de Prazos', icon: CalendarClock },
   { id: 'processos', label: 'Processos', icon: Scale },
+  { id: 'descoberta', label: 'Descoberta por OAB', icon: Radar },
   { id: 'publicacoes', label: 'Publicações', icon: Newspaper },
   { id: 'agenda', label: 'Agenda', icon: CalendarDays },
   { id: 'tarefas', label: 'Tarefas', icon: ListChecks },
@@ -204,6 +206,8 @@ function Page({ route, profile, onProfile }: { route: Route; profile: Profile; o
       return <ClienteDetalhe id={route.id!} />
     case 'publicacoes':
       return <Publicacoes profile={profile} />
+    case 'descoberta':
+      return <Descoberta profile={profile} />
     case 'documentos':
       return <Documentos />
     case 'calculadoras':
