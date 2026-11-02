@@ -38,6 +38,20 @@ Roteiro: `tests/e2e/run-e2e.mjs` (Playwright `_electron`), que abre o aplicativo
 | T17 | Integração real Banco Central | 6 meses de IPCA (SGS 433) gravados com fonte e data | ✔ |
 | — | Abertura do executável no Windows | `JurisDesktop.exe` (pasta `win-unpacked`) aberto em todos os cenários acima; `JurisDesktop-Portable-0.1.0.exe` aberto em teste de fumaça (janela "Juris Desktop", banco criado) | ✔ |
 
+### 2.1 Instalação pelo `JurisDesktop-Setup-0.1.0.exe` (02/11/2026)
+
+| Verificação | Resultado |
+|---|---|
+| Hash do instalador antes de executar | igual ao registrado (`3102232d…5268`) |
+| Instalação silenciosa (`/S`, por usuário, sem pedir administrador) | código de saída 0 |
+| Pasta de instalação | `C:\Users\Matheus\AppData\Local\Programs\JurisDesktop` com `JurisDesktop.exe`, `Uninstall JurisDesktop.exe` e `resources\THIRD_PARTY_LICENSES.txt` |
+| Atalhos | Área de Trabalho e Menu Iniciar apontando para o executável instalado |
+| Registro de desinstalação | "Juris Desktop 0.1.0" em Aplicativos instalados (HKCU) |
+| Ícone do executável | logotipo próprio do Juris Desktop |
+| Bateria E2E no app **instalado** (com DataJud e Banco Central reais) | **17/17 aprovados** |
+| Abertura pelo atalho da Área de Trabalho | janela "Juris Desktop" em 0,6 s; banco criado |
+| Pasta de dados real do usuário (`%APPDATA%\Juris Desktop`) | não utilizada pelos testes (dados de teste em pastas temporárias, apagadas ao final) |
+
 ## 3. Artefatos
 
 | Arquivo | Tamanho | SHA-256 |
@@ -49,7 +63,7 @@ Capturas de tela da execução em `docs/telas/`.
 
 ## 4. O que não foi testado
 
-- **Instalação via `JurisDesktop-Setup-0.1.0.exe`**: não executada nesta máquina para não criar atalhos e registro de desinstalação sem autorização. O conteúdo instalado é o mesmo testado em `win-unpacked`.
+- **Desinstalação**: não executada, pois o aplicativo foi mantido instalado a pedido do usuário. O desinstalador está configurado para preservar os dados (`deleteAppDataOnUninstall: false`).
 - **Consulta real ao DJEN por OAB**: não executada para não consultar a OAB de uma pessoa real; o endpoint, os parâmetros e o formato foram testados pelo levantamento de APIs (`docs/MAPA_APIS.md`) e o conector tem testes com respostas simuladas e de indisponibilidade.
 - **Assistente de IA**: não testado com chave real (exige conta e cobrança do usuário); validações de configuração/consentimento cobertas pela interface.
 - **Exibição visual da notificação do Windows**: a emissão é verificada (registro interno do teste); a aparência do aviso na Central de Ações não é capturável no teste automatizado.

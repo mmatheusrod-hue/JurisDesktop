@@ -6,7 +6,7 @@ _Atualizado em 02/11/2026, após a geração e o teste do executável 0.1.0._
 Perfil local por OAB/UF (sem senha) · Painel com dados reais · Processos por número CNJ (dígito verificador, tribunal pelo número, importação CSV, consulta DataJud opcional) · Movimentações e Mapa do Processo · Central de Prazos (cálculo sugerido com memória, confirmação com fonte, histórico, evidência, duplicidade bloqueada) · Alertas (Windows + faixa persistente + bandeja) · Central Inteligente de Prazos (sugestões por regras) · Tarefas · Agenda (mês/semana/dia, .ics) · Clientes (CPF/CNPJ validados, consulta CNPJ) · Publicações DJEN por OAB · Documentos (no banco) e modelos (PDF/DOCX) · Calculadoras (BCB/SGS, juros, multa, honorários, prazo) · Auditoria da rotina (PDF) e registro de alterações · Backup/restauração verificados, backup automático diário, exportação JSON · Configurações (perfil, alertas, calendário forense, integrações, IA, backup, privacidade) · Assistente de IA opcional (Anthropic).
 
 ## 2. Funcionalidades testadas
-45 testes unitários + 17 cenários ponta a ponta aprovados no executável empacotado (detalhes em `docs/RESULTADOS_TESTES.md`).
+45 testes unitários + 17 cenários ponta a ponta aprovados no executável empacotado e no aplicativo **instalado** pelo `Setup.exe` (instalado em `%LOCALAPPDATA%\Programs\JurisDesktop`, com atalhos). Detalhes em `docs/RESULTADOS_TESTES.md`.
 
 ## 3. Recursos com erro conhecido
 Nenhum erro aberto nos cenários testados.

@@ -13,7 +13,8 @@
     "Documentação: README, LICENCAS, ARQUITETURA, RESULTADOS_TESTES"
   ],
   "emAndamento": null,
-  "proximaAcao": "PROXIMAS_TAREFAS.md item 1 (validar instalação pelo Setup.exe)",
+  "instalacaoLocal": "Instalado e testado em C:/Users/Matheus/AppData/Local/Programs/JurisDesktop (17/17 E2E) em 2026-11-02",
+  "proximaAcao": "PROXIMAS_TAREFAS.md item 3 (assinatura digital) ou item 4 (monitoramento automático do DJEN)",
   "ultimoBuild": {
     "data": "2026-11-02",
     "instalador": "dist/JurisDesktop-Setup-0.1.0.exe",
