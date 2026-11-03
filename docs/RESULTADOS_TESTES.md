@@ -241,3 +241,39 @@ Testes unitários:
 **Erro encontrado e corrigido:** nas publicações do DJEN, o campo `fonte` vem como "DJEN (comunicaapi.pje.jus.br)". A primeira versão do resumo esperava "djen" e teria contado o prazo sem a regra da publicação. A detecção agora usa `/djen/i`.
 
 **Não testado:** "Explicar com IA" com provedor real; exige chave e consentimento.
+
+## Importar pasta do escritório (03/11/2026)
+
+O app lê a pasta de trabalho (ex.: "Serviços") **somente para leitura** e propõe clientes, áreas, processos (números CNJ achados nos arquivos) e modelos (.docx). O usuário revisa e só entra o que marcar. Os arquivos não são copiados: o cliente guarda só a referência à pasta, com o botão "Abrir pasta".
+
+| Suite | Resultado |
+|---|---|
+| Checagem de tipos | sem erros |
+| Unitários | **94/94**, sendo 5 novos em `tests/unit/importacao.test.ts` com pasta **fictícia** |
+| E2E em modo de desenvolvimento | **26/26**, com o novo T28 |
+
+Os testes unitários cobrem:
+- **Leitores:** ZIP (comprimido e armazenado), DOCX, XLSX, PDF com fluxo compactado e CNJ com dígito conferido.
+- **PDF hostil:** 3 MB de "[(" sem fechar, imagem e fonte. Termina em menos de 5 s.
+- **Nomes de pasta reais típicos:** "- Feito", "RT", "Aposentadoria X", "X-aposentadoria", "(FLAGRANTEADO)", "x Empresa", "Processo Nome", "nome + banco", "MPF", "menor".
+- **Análise:** atalhos ignorados, número dentro do PDF compactado, planilha casada pelo número do processo, cliente só na planilha, número de jurisprudência citado em três pastas desmarcado, MPF desmarcado.
+- **Importação:** só o que foi marcado, sem duplicar na segunda vez, e **pasta de origem idêntica** antes e depois (lista, tamanhos e datas).
+
+| # | Cenário E2E | Resultado |
+|---|---|---|
+| T28 | Pela tela: analisar uma pasta fictícia; preencher o nome do cliente "Ação Banco Teste SA"; pasta do MPF desmarcada; importar. Resultado: 3 clientes, 2 processos do cliente, precedente citado fora; pasta vinculada; origem intacta | ✔ |
+
+**Pasta real "Serviços Matheus"** (análise de teste, só leitura, só contagens):
+- **Volume:** 3.828 arquivos (3,9 GB) em **16 s**; 67 atalhos ignorados.
+- **Clientes:** 63 pastas de cliente; 51 sugeridos; 11 sem nome identificável, a preencher na revisão (são nomes de empresa ou de ação); 1 pasta do MPF fora por padrão.
+- **Processos:** 120 números pré-marcados como processo do cliente, em 37 clientes; 1.035 números citados ficam desmarcados.
+- **Planilha `Clientes.xlsx`:** 26 das 30 linhas ligadas às pastas.
+- **Modelos:** 18 `.docx` importáveis.
+- **Integridade:** a pasta ficou idêntica.
+- A importação real ainda **não** foi feita: depende da revisão do usuário na tela.
+
+**Erros encontrados e corrigidos nesta etapa:**
+1. A leitura de PDF por expressão regular estourava a pilha e ficava minutos em arquivos com imagens e fontes. O texto era perdido sem aviso. A nova leitura é linear e pula fluxos que não são texto: de 333 s para 16 s na pasta real, e 96 PDFs a mais com texto lido.
+2. Com o primeiro critério, 1.161 números seriam pré-marcados, porque petições citam muita jurisprudência. Agora a pré-marcação usa planilha, nome de arquivo e frequência relativa na pasta: 120 números.
+3. Linhas repetidas na planilha, de um cliente com vários processos, eram descartadas. Agora somam.
+4. "MPF" era sugerido como nome do cliente na pasta do MPF.

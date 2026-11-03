@@ -231,6 +231,16 @@ const MIGRATIONS: string[] = [
     created_at TEXT NOT NULL, updated_at TEXT NOT NULL
   );
   CREATE INDEX ix_discovered_status ON discovered_processes(status, ultima_data);
+  `,
+  // v3 — importação da pasta do escritório: referência à pasta do cliente (arquivos NÃO são copiados) e histórico
+  `
+  ALTER TABLE clients ADD COLUMN pasta TEXT;
+  CREATE TABLE importacoes (
+    id INTEGER PRIMARY KEY,
+    raiz TEXT NOT NULL,
+    resumo TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
   `
 ]
 

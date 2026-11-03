@@ -130,7 +130,8 @@ await step('T03', 'Cadastro, validação e edição de cliente', async () => {
 // 4 ─ Processos
 await step('T04', 'Cadastro de processo por número CNJ e consulta', async () => {
   await nav('Processos')
-  await page.getByRole('button', { name: 'Cadastrar processo' }).click()
+  // O botão do cabeçalho sempre existe; a lista vazia mostra um segundo igual quando termina de carregar.
+  await page.getByRole('button', { name: 'Cadastrar processo' }).first().click()
   await page.getByLabel('Número CNJ').fill('0001234-00.2026.8.26.0100')
   await page.getByRole('button', { name: 'Salvar' }).click()
   await page.getByText(/Dígito verificador inválido/).waitFor()
@@ -503,6 +504,68 @@ await step('T15', 'Sem internet: funções locais operam e integrações informa
   return `DataJud: "${s.mensagem.slice(0, 70)}…"; DJEN: indisponível; cadastro local ok (#${c.id}); processo marcado "${proc.sync_status}"`
 })
 await close()
+
+// 28 ─ Importar pasta do escritório (pasta FICTÍCIA com a mesma organização da pasta real)
+{
+  const { readdirSync, statSync } = await import('node:fs')
+  const IMP = mkdtempSync(join(tmpdir(), 'servicos-e2e-'))
+  const C1 = cnj('0020001', '2025', '5', '15', '0001')
+  const C2 = cnj('5000777', '2026', '4', '03', '6325')
+  const C3 = cnj('0099991', '2019', '8', '26', '0100')
+  const arq = (rel, txt) => {
+    mkdirSync(join(IMP, rel, '..'), { recursive: true })
+    writeFileSync(join(IMP, rel), txt)
+  }
+  arq(`01 - TRABALHISTA/ANA TESTE DE OLIVEIRA - RT/inicial ${C1}.txt`, 'Petição inicial (fictícia).')
+  arq('01 - TRABALHISTA/ANA TESTE DE OLIVEIRA - RT/andamento.txt', `Processo nº ${C1} — audiência designada.`)
+  arq('02 - PREVIDENCIARIO/Aposentadoria Bento Teste/peticao.txt', `Processo nº ${C2}. Requer a concessão do benefício.`)
+  arq('03 - CIVEL E CONSUMIDOR/Ação Banco Teste SA/contrato.txt', `Precedente citado: ${C3}.`)
+  arq('04 - PENAL E ADMINISTRATIVO/Denuncia MPF/nota.txt', 'material que não deve entrar')
+  const foto = () => {
+    const out = []
+    const andar = (d) => {
+      for (const e of readdirSync(d, { withFileTypes: true })) {
+        const abs = join(d, e.name)
+        if (e.isDirectory()) andar(abs)
+        else out.push(`${abs} ${statSync(abs).size} ${statSync(abs).mtimeMs}`)
+      }
+    }
+    andar(IMP)
+    return out.sort().join('\n')
+  }
+  const antes = foto()
+  await launch()
+  await step('T28', 'Importar pasta do escritório: análise somente leitura, revisão (nome preenchido, MPF fora) e cadastro sem duplicar', async () => {
+    await nav('Importar pasta')
+    await page.getByRole('heading', { name: 'Importar pasta do escritório' }).waitFor()
+    await page.getByLabel('Pasta de trabalho').fill(IMP)
+    await page.getByRole('button', { name: 'Analisar pasta' }).click()
+    await page.getByRole('table', { name: 'Clientes propostos' }).waitFor({ timeout: 60000 })
+    if (!(await page.getByRole('button', { name: 'Marcar Denuncia MPF' }).count())) throw new Error('pasta do MPF deveria vir desmarcada')
+    await page.getByLabel('Nome do cliente — Ação Banco Teste SA').fill('Cliente Banco Teste')
+    await page.getByRole('button', { name: /^1 de 1 marcado/ }).first().click()
+    await page.getByText('provável processo do cliente').first().waitFor()
+    await shot('27-importar-pasta-revisao')
+    await page.getByRole('button', { name: 'Importar selecionados' }).click()
+    await page.getByLabel('Resultado da importação').waitFor()
+    await shot('28-importar-pasta-resultado')
+    const clientes = (await apiOk('clients.list', {})).map((c) => c.nome)
+    for (const n of ['Ana Teste de Oliveira', 'Bento Teste', 'Cliente Banco Teste']) if (!clientes.includes(n)) throw new Error('cliente não importado: ' + n)
+    if (clientes.some((n) => /MPF|Denuncia/.test(n))) throw new Error('pasta do MPF importada')
+    const procs = (await apiOk('processes.list', {})).map((p) => p.numero_cnj)
+    const d = (c) => c.replace(/\D/g, '')
+    if (!procs.includes(d(C1)) || !procs.includes(d(C2))) throw new Error('processos do cliente não importados')
+    if (procs.includes(d(C3))) throw new Error('precedente citado virou processo')
+    const ana = (await apiOk('clients.list', {})).find((c) => c.nome === 'Ana Teste de Oliveira')
+    if (!(await apiOk('clients.get', ana.id)).pasta?.endsWith('ANA TESTE DE OLIVEIRA - RT')) throw new Error('pasta do cliente não vinculada')
+    if (foto() !== antes) throw new Error('a pasta de origem foi alterada')
+    return '3 clientes cadastrados (um com nome preenchido na revisão), 2 processos do cliente, precedente citado e pasta do MPF fora; pasta do cliente vinculada; origem intacta'
+  })
+  await close()
+  try {
+    rmSync(IMP, { recursive: true, force: true })
+  } catch {}
+}
 
 // 21–24 ─ Modo escritório (SaaS): control plane real em 127.0.0.1, e-mail e provedor de IA SIMULADOS, dados DEMO
 {

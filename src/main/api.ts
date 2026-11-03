@@ -31,6 +31,29 @@ import * as disc from './store/discovery'
 import { pendenciasConferencia } from './store/conferencia'
 import { listConnectors } from './connectors/registry'
 import { resumirComVencimentos, textoDaMovimentacao, INSTRUCAO_EXPLICAR } from './services/resumo'
+import { analisarPasta, type PropostaInterna } from './services/importacaoPasta'
+import { aplicarImportacao, type SelecaoImportacao } from './store/importacao'
+import { homedir } from 'node:os'
+import { readdirSync, existsSync } from 'node:fs'
+
+/** Importação da pasta do escritório: uma análise por vez; caminhos absolutos e textos ficam só aqui. */
+const importacao: { interna: PropostaInterna | null; cancelar: boolean; emAndamento: boolean } = { interna: null, cancelar: false, emAndamento: false }
+
+/** Pastas candidatas na Área de Trabalho/Documentos com nomes típicos (ex.: "Serviços", "Clientes"). */
+function pastasSugeridas(): string[] {
+  const bases = [join(homedir(), 'Desktop'), join(homedir(), 'OneDrive', 'Desktop'), join(homedir(), 'Documents'), join(homedir(), 'OneDrive', 'Documentos')]
+  const out: string[] = []
+  for (const b of bases) {
+    if (!existsSync(b)) continue
+    try {
+      for (const e of readdirSync(b, { withFileTypes: true }))
+        if (e.isDirectory() && !e.isSymbolicLink() && /servi[cç]os|clientes|escrit[óo]rio|processos/i.test(e.name)) out.push(join(b, e.name))
+    } catch {
+      /* sem acesso */
+    }
+  }
+  return out.slice(0, 8)
+}
 import { runDiscovery, type DiscoveryProgress } from './services/discovery'
 
 /** Varredura de descoberta em andamento (uma por vez). */
@@ -525,6 +548,54 @@ export function createApi(ctx: AppContext, conta: Conta) {
       if (!key) throw new AppError('SEM_CHAVE', 'Chave de API do provedor de IA não configurada.')
       core.audit(db(), 'ia', null, 'explicação de intimação', `${provedor}; publicação #${id}; ${p.texto.length} caracteres`)
       return askAssistant(fetchFn, { provedor, apiKey: key, modelo: core.getSetting<string | null>(db(), 'ia.modelo', null), pergunta: INSTRUCAO_EXPLICAR, contexto: p.texto })
+    },
+    // ───────── Importação da pasta do escritório (somente leitura da origem; revisão antes de cadastrar) ─────────
+    'importacao.sugerirPastas': () => pastasSugeridas(),
+    'importacao.escolherPasta': async () => {
+      if (ctx.testMode || !ctx.win) return null
+      const r = await dialog.showOpenDialog(ctx.win, { title: 'Escolha a pasta de trabalho do escritório', properties: ['openDirectory'] })
+      return r.canceled ? null : r.filePaths[0] ?? null
+    },
+    'importacao.analisar': async (raiz: string, o?: { lerPdfs?: boolean }) => {
+      if (importacao.emAndamento) throw new AppError('EM_ANDAMENTO', 'Já existe uma análise em andamento.')
+      if (typeof raiz !== 'string' || !raiz.trim()) throw new AppError('PASTA_INVALIDA', 'Informe a pasta.')
+      importacao.cancelar = false
+      importacao.emAndamento = true
+      try {
+        const interna = await analisarPasta(raiz.trim(), {
+          lerPdfs: o?.lerPdfs !== false,
+          cancelado: () => importacao.cancelar,
+          onProgresso: (p) => ctx.emit('importacao-progresso', p)
+        })
+        importacao.interna = interna
+        log('info', `Pasta analisada: ${interna.publica.estatisticas.arquivos} arquivos, ${interna.publica.clientes.length} clientes propostos`)
+        return interna.publica
+      } catch (e) {
+        const m = (e as Error).message
+        if (m === 'CANCELADO') throw new AppError('CANCELADO', 'Análise cancelada.')
+        if (m === 'PASTA_INVALIDA') throw new AppError('PASTA_INVALIDA', 'Pasta não encontrada ou sem acesso.')
+        throw e
+      } finally {
+        importacao.emAndamento = false
+      }
+    },
+    'importacao.cancelar': () => {
+      importacao.cancelar = true
+      return true
+    },
+    'importacao.importar': (sel: SelecaoImportacao) => {
+      if (!importacao.interna) throw new AppError('SEM_ANALISE', 'Analise a pasta antes de importar.')
+      const r = aplicarImportacao(db(), importacao.interna, sel)
+      ctx.emit('data-changed')
+      return r
+    },
+    'clients.abrirPasta': async (id: number) => {
+      const c = core.getClient(db(), id) as { pasta?: string | null }
+      if (!c.pasta) throw new AppError('SEM_PASTA', 'Este cliente não tem pasta vinculada.')
+      if (!existsSync(c.pasta)) throw new AppError('PASTA_NAO_ENCONTRADA', 'A pasta vinculada não existe mais neste computador.')
+      const erro = await shell.openPath(c.pasta)
+      if (erro) throw new AppError('PASTA_NAO_ABRIU', erro)
+      return true
     },
     'publications.setStatus': (id: number, s: 'nova' | 'analisada' | 'descartada') => (ex.setPublicationStatus(db(), id, s), true),
     'publications.link': (id: number, processId: number) => (ex.linkPublication(db(), id, processId), true),

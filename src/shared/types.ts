@@ -23,6 +23,8 @@ export interface Client {
   endereco: string | null
   observacoes: string | null
   arquivado: number
+  /** Pasta do cliente no computador (referência; os arquivos não são copiados). */
+  pasta?: string | null
   created_at: string
   updated_at: string
   processos_count?: number

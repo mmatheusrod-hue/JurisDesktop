@@ -21,6 +21,12 @@ _Atualizado em 03/11/2026 (V2 em andamento + SaaS multiescritórios, primeira fa
   - nas pendências de conferência (manchete + "Ver resumo");
   - nas movimentações longas do processo.
   Mostra "Em resumo", "O que você precisa fazer" (prazos com destinatário, quem age, vencimento sugerido e se já começou), valores, datas, quesitos, quem assinou, fundamentos e o texto integral em parágrafos com destaques. "Explicar com IA" é opcional.
+- **Importar pasta do escritório** (menu "Importar pasta" e botão em Clientes):
+  - leitura somente leitura da pasta de trabalho;
+  - proposta de clientes por pasta, área, assunto, situação e parte contrária;
+  - processos pelos números CNJ, com motivo e pré-marcação só dos prováveis processos do cliente;
+  - planilha de clientes e modelos .docx; MPF fora por padrão.
+  Revisão antes de cadastrar, sem duplicar. O cliente guarda a referência da pasta ("Abrir pasta"). Migração v3 aditiva (`clients.pasta`, `importacoes`).
 - **Registro de conectores** com cobertura, autenticação, licença e limites (DJEN, DataJud, CSV, fornecedor licenciado).
 - **Migração v2 aditiva** com backup automático pré-migração, testada com um banco V1 populado.
 - Endurecimento de interface: estado imediato de caixas de seleção e rótulos acessíveis.
@@ -47,7 +53,7 @@ _Atualizado em 03/11/2026 (V2 em andamento + SaaS multiescritórios, primeira fa
 REA 6.8.0 instalado de forma isolada (Node portátil, sem scripts de instalação, sem setup global) e validado. Foram 65 evidências reais: 5 no nosso app e 60 na conta Jusfy do usuário. `REA_ANALISE_STATUS=CONCLUIDA_COM_LIMITES` (a fonte de dados do servidor da Jusfy e os iframes não são observáveis). Relatórios em `docs/REA/`.
 
 ## 4. Testes
-Código atual: **89 unitários** e **25 E2E** (T01–T20 no modo local; T21–T26 no modo escritório, incluindo WhatsApp e funil). O executável 0.2.0 tem 56 unitários e 19 E2E. Detalhes em `docs/RESULTADOS_TESTES.md`.
+Código atual: **94 unitários** e **26 E2E** (T01–T20 no modo local; T21–T26 no modo escritório, incluindo WhatsApp e funil). O executável 0.2.0 tem 56 unitários e 19 E2E. Detalhes em `docs/RESULTADOS_TESTES.md`.
 
 ## 5. Não testado / pendente
 - Varredura real pela OAB 411056/SP no DJEN de produção: **executada** em 02/11/2026, com 365/365 dias, 118 processos e 15/15 dos recentes da Jusfy encontrados. A cobertura continua limitada ao DJEN.

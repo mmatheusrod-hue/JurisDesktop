@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Plus, Users, ArrowLeft, Pencil, Trash2, Archive } from 'lucide-react'
+import { Plus, Users, ArrowLeft, Pencil, Trash2, Archive, FolderInput, FolderOpen } from 'lucide-react'
 import { call } from '../api'
 import { Card, Empty, Loading, ErrorNote, PageHeader, useNav, Badge, useToast, Modal, SyncBadge } from '../ui'
 import { useAsync, useDebounced, formatCnj, formatBR, fmtDateTime } from '../lib'
@@ -20,6 +20,7 @@ export function Clientes() {
   return (
     <div className="page">
       <PageHeader title="Clientes" sub="Cadastro, histórico, processos, documentos e compromissos de cada cliente.">
+        <button className="btn" onClick={() => go({ page: 'importacao' })}><FolderInput size={15} /> Importar da pasta do escritório</button>
         <button className="btn btn-primary" onClick={() => setForm(true)}><Plus size={15} /> Novo cliente</button>
       </PageHeader>
       <div className="toolbar">
@@ -83,6 +84,7 @@ export function ClienteDetalhe({ id }: { id: number }) {
       <div><button className="btn btn-ghost btn-sm" onClick={() => go({ page: 'clientes' })}><ArrowLeft size={15} /> Clientes</button></div>
       <PageHeader title={c.nome} sub={`${c.tipo === 'PF' ? 'Pessoa física' : 'Pessoa jurídica'}${c.documento ? ' · ' + formatDocumento(c.documento) : ''}`}>
         <button className="btn" onClick={async () => { await call('clients.update', id, { tipo: c.tipo, nome: c.nome, arquivado: c.arquivado ? 0 : 1 }); toast(c.arquivado ? 'Cliente reativado.' : 'Cliente arquivado.'); bump() }}><Archive size={15} /> {c.arquivado ? 'Reativar' : 'Arquivar'}</button>
+        {c.pasta && <button className="btn" title={c.pasta} onClick={() => call('clients.abrirPasta', id).catch((e) => toast(e.message, 'error'))}><FolderOpen size={15} /> Abrir pasta</button>}
         <button className="btn" onClick={() => setEdit(true)}><Pencil size={15} /> Editar</button>
         <button className="btn btn-danger" onClick={() => setDel(true)}><Trash2 size={15} /> Excluir</button>
       </PageHeader>

@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   LayoutDashboard, Scale, CalendarClock, ListChecks, CalendarDays, Users, Newspaper, FileText, Calculator, Bot,
-  ShieldCheck, Settings, Bell, Search, AlertTriangle, CheckCheck, X, FolderOpen, Gavel, User, File, Radar, Plug, UserCog, Building2, LogOut, Repeat, MessageCircle
+  ShieldCheck, Settings, Bell, Search, AlertTriangle, CheckCheck, X, FolderOpen, Gavel, User, File, Radar, Plug, UserCog, Building2, LogOut, Repeat, MessageCircle, FolderInput
 } from 'lucide-react'
 import { ContaFlow, type ContaEstado } from './pages/Conta'
 import { Integracoes } from './pages/Integracoes'
 import { Equipe } from './pages/Equipe'
 import { WhatsApp } from './pages/WhatsApp'
+import { Importacao } from './pages/Importacao'
 import { Descoberta } from './pages/Descoberta'
 import { call, onEvent, startupInfo } from './api'
 import { Nav, type Route, type PageId, Logo, useToast, Loading, Badge, useNav } from './ui'
@@ -73,6 +74,7 @@ const NAV: { id: PageId; label: string; icon: any; section?: string }[] = [
   { id: 'calculadoras', label: 'Calculadoras', icon: Calculator },
   { id: 'assistente', label: 'Assistente de IA', icon: Bot },
   { id: 'auditoria', label: 'Auditoria da rotina', icon: ShieldCheck, section: 'Controle' },
+  { id: 'importacao', label: 'Importar pasta', icon: FolderInput },
   { id: 'configuracoes', label: 'Configurações', icon: Settings }
 ]
 
@@ -241,6 +243,8 @@ function Shell({ profile, integrity, onProfile, conta }: { profile: Profile; int
 function Page({ route, profile, onProfile, conta }: { route: Route; profile: Profile; onProfile: (p: Profile) => void; conta: ContaEstado }) {
   const esc = conta.escritorioAtivo
   switch (route.page) {
+    case 'importacao':
+      return <Importacao />
     case 'whatsapp':
       return esc ? <WhatsApp permissoes={esc.permissoes} /> : <Dashboard profile={profile} />
     case 'integracoes':

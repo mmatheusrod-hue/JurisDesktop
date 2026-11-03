@@ -32,7 +32,7 @@ Concluído: V1 preservada; REA validado e Jusfy investigada (docs/REA); descober
 
 ## Pedidos do usuário em fila (02/11/2026)
 - ~~Resumo organizado e explicativo das intimações~~ — **concluído** em 03/11/2026 (regras + IA opcional; 89 unitários, 25 E2E).
-- Importar a pasta `Desktop\Serviços Matheus` (clientes, áreas e processos pelos números CNJ, e modelos próprios), lendo sem alterar a pasta e com revisão antes de cadastrar.
+- ~~Importar a pasta "Serviços Matheus"~~ — **implementado** em 03/11/2026 (análise de teste na pasta real: 63 clientes, 120 processos pré-marcados, 26/30 linhas da planilha, 18 modelos, em 16 s, origem intacta). **Falta o usuário revisar e confirmar a importação na tela.**
 - Calculadoras próprias equivalentes ao catálogo observado: previdenciária, divórcio/partilha, INSS restituição, progressão de regime, dosimetria, atualização simples e completa, revisional bancária (taxa média do BACEN), superendividamento, RMC/RCC, PASEP, trabalhista, FGTS, pensão e aluguel.
 - REA: registrar os campos e resultados de cada calculadora da Jusfy enquanto a assinatura estiver ativa (especificação funcional, sem copiar conteúdo).
 - Conector Jusbrasil com a chave do usuário (precisa da documentação do produto contratado).
