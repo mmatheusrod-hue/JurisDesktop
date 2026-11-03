@@ -17,6 +17,8 @@ const common = {
 
 await build({ ...common, entryPoints: ['src/main/index.ts'], outfile: 'out/main/index.js' })
 await build({ ...common, entryPoints: ['src/preload/index.ts'], outfile: 'out/preload/index.js' })
+// Control plane SaaS (servidor separado; roda com Node 22+ e escuta só em 127.0.0.1 por padrão).
+await build({ ...common, external: [], entryPoints: ['src/server/main.ts'], outfile: 'out/server/control-plane.js' })
 
 // Ícone usado pela bandeja do Windows e pela janela.
 if (existsSync('build/icon.png')) {

@@ -23,3 +23,8 @@ tests/e2e/screenshots/*.png
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# Dados do control plane (contas, sessões, segredos cifrados, caixa de saída de desenvolvimento)
+cp-dados/
+JurisDesktop-ControlPlane/
+master.key
