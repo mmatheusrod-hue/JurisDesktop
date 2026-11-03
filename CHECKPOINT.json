@@ -1,34 +1,32 @@
 {
   "projeto": "Juris Desktop",
-  "versao": "0.1.0",
+  "versao": "0.2.0",
+  "branch": "feature/v2-automacao-juridica",
   "atualizadoEm": "2026-11-02",
   "agente": "Claude Code (Opus 5.5)",
-  "fase": "Entrega 0.1.0 concluída; aguardando validação do usuário",
+  "fase": "V2 — etapas 0, 1 e 3 concluídas; etapas 4 a 8 em planejamento",
+  "v1Preservada": { "tag": "v0.1.0", "executaveis": "C:/Users/Matheus/Desktop/Projetos/JurisDesktop-releases/v0.1.0", "backupDados": "C:/Users/Matheus/Desktop/Projetos/JurisDesktop-backups" },
+  "rea": { "versao": "6.8.0", "status": "CONCLUIDA_COM_LIMITES", "evidencias": 65, "relatorios": "docs/REA" },
   "concluido": [
-    "Pesquisa de mercado, inventário, análise do REA (não instalado) e mapa de APIs com testes reais (docs/)",
-    "Aplicativo completo: perfil OAB local, painel, processos, prazos, alertas, tarefas, agenda, clientes, publicações, documentos, calculadoras, auditoria, backup, IA opcional",
-    "45 testes unitários aprovados",
-    "17/17 testes E2E aprovados no executável empacotado (inclui DataJud e BCB reais)",
-    "Instalador NSIS e executável portátil gerados em dist/",
-    "Documentação: README, LICENCAS, ARQUITETURA, RESULTADOS_TESTES"
+    "AUDITORIA_V1.md",
+    "REA instalado isolado e validado; Jusfy investigada (60 evidências)",
+    "Descoberta de processos pela OAB via DJEN (varredura, revisão, importação)",
+    "Monitor diário do DJEN",
+    "Migração v2 aditiva com backup pré-migração",
+    "Build 0.2.0 testado: 56 unitários, 19 E2E no executável"
   ],
-  "emAndamento": null,
-  "instalacaoLocal": "Instalado e testado em C:/Users/Matheus/AppData/Local/Programs/JurisDesktop (17/17 E2E) em 2026-11-02",
-  "proximaAcao": "PROXIMAS_TAREFAS.md item 3 (assinatura digital) ou item 4 (monitoramento automático do DJEN)",
+  "proximaAcao": "PROXIMAS_TAREFAS.md item 1 (varredura real pela OAB, com autorização do usuário) e item 2 (várias OABs)",
   "ultimoBuild": {
     "data": "2026-11-02",
-    "instalador": "dist/JurisDesktop-Setup-0.1.0.exe",
-    "sha256Instalador": "3102232d57618ec75f4c7bda199ae76e41241a48d658d812996209ac58555268",
-    "portatil": "dist/JurisDesktop-Portable-0.1.0.exe",
-    "sha256Portatil": "25dc6838f24bff3e5855e63acb77157ddc27f078da37c4a40e95221c407a7846",
+    "instalador": "dist/JurisDesktop-Setup-0.2.0.exe",
+    "sha256Instalador": "934daa95d41372969bdef81d3fc9c81dfe13ba4a16de19fb7dd5832f1bf74cc0",
+    "portatil": "dist/JurisDesktop-Portable-0.2.0.exe",
+    "sha256Portatil": "4c606f95758a1e346a1de4609bc257de64bd027a92f03c24fb9fea02a975a2ce",
     "assinado": false
   },
-  "ultimoCommit": "ver git log -1 (main sincronizada com origin/main)",
   "remotoGit": {
     "url": "https://github.com/mmatheusrod-hue/JurisDesktop",
     "visibilidade": "privado",
-    "branch": "main",
-    "sincronizadoEm": "2026-11-02",
     "comandoPush": "git -c credential.helper= -c \"credential.helper=!'C:/Program Files/GitHub CLI/gh.exe' auth git-credential\" push"
   }
 }

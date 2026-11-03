@@ -59,6 +59,39 @@ function djenSimulado() {
   return { fetchFn, calls }
 }
 
+describe('Migração da V1 para a V2 sem perda de dados', () => {
+  it('reabre banco no esquema v1 com dados, preserva tudo e guarda backup pré-migração', async () => {
+    const { readdirSync } = await import('node:fs')
+    const { DatabaseSync } = await import('node:sqlite')
+    const pz = await import('../../src/main/store/prazos')
+    const dir = mkdtempSync(join(tmpdir(), 'juris-mig-'))
+    const file = join(dir, 'juris.db')
+    // Monta um banco "V1": cria, popula e remove as tabelas da v2, voltando o esquema para 1.
+    const v1 = openDatabase(file)
+    core.saveProfile(v1, { oab_numero: '999001', oab_uf: 'SP', nome: 'Advogada Teste' })
+    const c = core.createClient(v1, { tipo: 'PF', nome: 'Cliente V1' })
+    const p = core.createProcess(v1, { numero_cnj: A, client_id: c.id })
+    pz.createDeadline(v1, { process_id: p.id, titulo: 'Contestação', tipo: 'contestacao', data_vencimento: addDays(hoje, 10) })
+    v1.exec('DROP TABLE discovered_processes; DROP TABLE discovery_days; DROP TABLE discovery_runs; PRAGMA user_version = 1;')
+    v1.close()
+    expect(new DatabaseSync(file, { readOnly: true }).prepare('PRAGMA user_version').get()).toEqual({ user_version: 1 })
+
+    const v2 = openDatabase(file)
+    expect(schemaVersion(v2)).toBe(2)
+    expect(core.getProfile(v2)).toMatchObject({ oab_numero: '999001', oab_uf: 'SP', nome: 'Advogada Teste' })
+    expect(core.listClients(v2).map((x) => x.nome)).toEqual(['Cliente V1'])
+    expect(core.listProcesses(v2)[0]).toMatchObject({ numero_cnj: A, client_id: c.id })
+    expect(pz.listDeadlines(v2)).toHaveLength(1)
+    expect(disc.listDiscovered(v2)).toEqual([])
+    const backups = readdirSync(join(dir, 'backups')).filter((f) => f.startsWith('pre-migracao-v1-para-v2-'))
+    expect(backups).toHaveLength(1)
+    const bk = new DatabaseSync(join(dir, 'backups', backups[0]), { readOnly: true })
+    expect(bk.prepare('SELECT COUNT(*) AS n FROM processes').get()).toEqual({ n: 1 })
+    bk.close()
+    v2.close()
+  })
+})
+
 describe('Descoberta de processos pela OAB (DJEN dia a dia)', () => {
   it('migração v2 é aditiva e registra conectores com cobertura declarada', () => {
     expect(schemaVersion(db)).toBe(2)

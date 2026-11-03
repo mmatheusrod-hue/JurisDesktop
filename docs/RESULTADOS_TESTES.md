@@ -68,3 +68,29 @@ Capturas de tela da execução em `docs/telas/`.
 - **Assistente de IA**: não testado com chave real (exige conta e cobrança do usuário); validações de configuração/consentimento cobertas pela interface.
 - **Exibição visual da notificação do Windows**: a emissão é verificada (registro interno do teste); a aparência do aviso na Central de Ações não é capturável no teste automatizado.
 - **Executáveis sem assinatura digital**: o SmartScreen pode alertar na primeira execução.
+
+---
+
+# V2 — versão 0.2.0 (02/11/2026, branch `feature/v2-automacao-juridica`)
+
+| Suite | Resultado |
+|---|---|
+| Checagem de tipos | sem erros |
+| Unitários | **56/56**: os 45 da V1, mais monitor DJEN (5), descoberta pela OAB (5) e migração V1→V2 com dados (1) |
+| E2E no executável `dist/win-unpacked/JurisDesktop.exe` 0.2.0, com consultas online | **19/19** |
+
+Novos cenários E2E:
+
+| # | Cenário | Resultado |
+|---|---|---|
+| T18 | Monitor diário do DJEN (servidor simulado): ativação pela tela, consulta pela OAB do perfil, descarte de comunicação de outra OAB, publicação registrada como movimentação relevante, alerta e notificação, sem duplicar na repetição | ✔ |
+| T19 | Descoberta pela OAB (servidor simulado): varredura de 30 dias pela tela (1 consulta por dia, OAB do perfil), 2 processos distintos (1 novo, 1 já cadastrado), importação para Meus processos com origem DJEN e movimentações | ✔ |
+
+Migração no executável real: a versão 0.2.0 foi aberta sobre uma **cópia** do banco do usuário (esquema v1). Resultado: esquema v2, `integrity_check = ok` e backup `pre-migracao-v1-para-v2-*.jdbackup` criado (esquema 1, íntegro). O banco do usuário só tinha configurações, sem perfil concluído. A preservação de dados ricos (perfil, cliente, processo, prazo) é coberta pelo teste unitário de migração.
+
+| Artefato V2 | SHA-256 |
+|---|---|
+| `dist/JurisDesktop-Setup-0.2.0.exe` | `934daa95d41372969bdef81d3fc9c81dfe13ba4a16de19fb7dd5832f1bf74cc0` |
+| `dist/JurisDesktop-Portable-0.2.0.exe` | `4c606f95758a1e346a1de4609bc257de64bd027a92f03c24fb9fea02a975a2ce` |
+
+**Não testado na V2:** varredura contra o DJEN de produção com a OAB real (aguarda decisão do usuário); instalação do 0.2.0 sobre a V1 instalada (a V1 continua instalada e intacta).

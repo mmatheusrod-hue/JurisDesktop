@@ -1,6 +1,6 @@
 # REA — instalação e validação operacional
 
-_Data: 02/11/2026 · Executado por: Claude Code · Status: **REA OPERACIONAL (CLI)** · `REA_ANALISE_STATUS=PARCIAL` (falta a observação da sessão Jusfy)_
+_Data: 02/11/2026 · Executado por: Claude Code · Status: **REA OPERACIONAL (CLI)** · `REA_ANALISE_STATUS=CONCLUIDA_COM_LIMITES` (ver seção 5)_
 
 ## 1. Origem verificada
 | Item | Valor |
@@ -43,9 +43,9 @@ Os fusíveis do Electron no nosso executável vêm no padrão permissivo. Na V2 
 - [x] Versão do REA anotada e origem verificada.
 - [x] CLI do REA operacional (registro MCP do projeto pendente de aprovação).
 - [x] Chamadas reais do REA com resultados verificáveis e sem segredos.
-- [ ] Sessão Jusfy observada (aguardando login do usuário).
-- [ ] Módulo Processos/OAB investigado primeiro.
-- [ ] Demais módulos investigados.
-- [ ] Relatórios por módulo e mapa funcional.
-- [ ] Comparativo com a V1 e plano independente.
+- [x] Sessão Jusfy observada com login feito pelo usuário, sem extração de credenciais (60 evidências; ver EVIDENCIAS.md).
+- [x] Módulo Processos/OAB investigado primeiro (PROCESSOS_OAB.md). A fonte do servidor não é observável; limite registrado.
+- [x] Dashboard, consultas, calculadoras, petições, clientes, jurisprudência e áreas extras investigados até onde foi permitido (iframes só por captura).
+- [x] Relatórios por módulo e MAPA_FUNCIONAL.md.
+- [x] COMPARATIVO_JUSFY_JURISDESKTOP.md com o plano independente.
 - [x] Nenhuma cópia de código protegido nem integração com APIs internas.

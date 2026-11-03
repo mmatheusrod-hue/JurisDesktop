@@ -1,5 +1,5 @@
 Juris Desktop — avisos de licença de componentes de terceiros embutidos no aplicativo.
-Gerado automaticamente em 2026-11-02T20:09:52.202Z por scripts/licenses.mjs.
+Gerado automaticamente em 2026-11-03T00:54:27.517Z por scripts/licenses.mjs.
 O Electron/Chromium acompanha seus próprios arquivos LICENSE e LICENSES.chromium.html na pasta de instalação.
 
 ==============================================================================

@@ -1,37 +1,45 @@
 # Estado atual — Juris Desktop
 
-_Atualizado em 02/11/2026, após a geração e o teste do executável 0.1.0._
+_Atualizado em 02/11/2026 (V2 em andamento, versão 0.2.0 gerada e testada)._
 
-## 1. Funcionalidades implementadas
-Perfil local por OAB/UF (sem senha) · Painel com dados reais · Processos por número CNJ (dígito verificador, tribunal pelo número, importação CSV, consulta DataJud opcional) · Movimentações e Mapa do Processo · Central de Prazos (cálculo sugerido com memória, confirmação com fonte, histórico, evidência, duplicidade bloqueada) · Alertas (Windows + faixa persistente + bandeja) · Central Inteligente de Prazos (sugestões por regras) · Tarefas · Agenda (mês/semana/dia, .ics) · Clientes (CPF/CNPJ validados, consulta CNPJ) · Publicações DJEN por OAB · Documentos (no banco) e modelos (PDF/DOCX) · Calculadoras (BCB/SGS, juros, multa, honorários, prazo) · Auditoria da rotina (PDF) e registro de alterações · Backup/restauração verificados, backup automático diário, exportação JSON · Configurações (perfil, alertas, calendário forense, integrações, IA, backup, privacidade) · Assistente de IA opcional (Anthropic).
+## 1. Versões
+| Versão | Onde | Situação |
+|---|---|---|
+| V1 0.1.0 | tag `v0.1.0`; executáveis em `C:\Users\Matheus\Desktop\Projetos\JurisDesktop-releases\v0.1.0\`; instalada no PC | Preservada, sem alterações |
+| V2 0.2.0 | branch `feature/v2-automacao-juridica`; `dist/JurisDesktop-Setup-0.2.0.exe` e `dist/JurisDesktop-Portable-0.2.0.exe` | Testada (19/19 E2E no executável); **não instalada** sobre a V1 |
 
-## 2. Funcionalidades testadas
-45 testes unitários + 17 cenários ponta a ponta aprovados no executável empacotado e no aplicativo **instalado** pelo `Setup.exe` (instalado em `%LOCALAPPDATA%\Programs\JurisDesktop`, com atalhos). Detalhes em `docs/RESULTADOS_TESTES.md`.
+## 2. Implementado e testado na V2
+- **Descoberta de processos pela OAB:**
+  - varredura do DJEN dia a dia (30 dias a 12 meses), respeitando 20 req/min, com espera após 429, cancelamento e retomada;
+  - deduplicação, reconhecimento de processos já cadastrados, revisão, importação com as comunicações virando movimentações, e lista de ignorados;
+  - tela de sincronização com fontes declaradas e cobertura parcial explícita.
+- **Monitoramento diário do DJEN (opcional):** publicações novas são registradas e vinculadas aos processos, com alerta e notificação; processos novos vão para revisão.
+- **Registro de conectores** com cobertura, autenticação, licença e limites (DJEN, DataJud, CSV, fornecedor licenciado).
+- **Migração v2 aditiva** com backup automático pré-migração, testada com um banco V1 populado.
+- Endurecimento de interface: estado imediato de caixas de seleção e rótulos acessíveis.
 
-## 3. Recursos com erro conhecido
-Nenhum erro aberto nos cenários testados.
+## 3. REA (etapa obrigatória)
+REA 6.8.0 instalado de forma isolada (Node portátil, sem scripts de instalação, sem setup global) e validado. Foram 65 evidências reais: 5 no nosso app e 60 na conta Jusfy do usuário. `REA_ANALISE_STATUS=CONCLUIDA_COM_LIMITES` (a fonte de dados do servidor da Jusfy e os iframes não são observáveis). Relatórios em `docs/REA/`.
 
-## 4. APIs integradas e limitações
-DataJud (desligado por padrão; uso não comercial; sem busca por OAB; sem sigilosos; defasagem) · DJEN (cobertura parcial; 20 req/min) · BCB/SGS (ODbL) · BrasilAPI CNPJ · Anthropic (chave do usuário). Google Agenda via OAuth não implementado (alternativa: .ics). Ver `docs/MAPA_APIS.md`.
+## 4. Testes
+56 unitários e 19 E2E no executável 0.2.0 (inclui DataJud e Banco Central reais). Detalhes em `docs/RESULTADOS_TESTES.md`.
 
-## 5. Decisões de arquitetura
-Electron 45 + React 19 + TypeScript + `node:sqlite` (sem módulos nativos) + esbuild/Vite + electron-builder. Ver `docs/ARQUITETURA.md`.
+## 5. Não testado / pendente
+- Varredura real pela OAB do usuário contra o DJEN de produção (testada só com DJEN simulado, para não consultar dados de terceiros sem a decisão do usuário).
+- Itens planejados da V2: ver `PROXIMAS_TAREFAS.md` e `docs/REA/COMPARATIVO_JUSFY_JURISDESKTOP.md`.
 
-## 6. Dependências
-Todas em `devDependencies` (o bundle embute o necessário). Lista e licenças em `LICENCAS.md` e `build/THIRD_PARTY_LICENSES.txt`.
+## 6. Ferramentas locais (fora do Git)
+`C:\Users\Matheus\Desktop\Projetos\JurisDesktop-tools\`:
+- `node\` (Node 24.22.2 portátil);
+- `rea\` (REA 6.8.0);
+- `chrome-perfil-jusfy\` (perfil isolado);
+- `rea-evidencias\` (evidências brutas, contêm dados pessoais);
+- scripts `cdp-nav.mjs`, `explorar-jusfy.mjs`, `rea-modulos.sh`, `gerar-evidencias.mjs`.
 
-## 7. Arquivos principais
-`src/main/api.ts` (comandos), `src/main/store/*` (dados), `src/shared/prazos.ts` (calendário e prazos), `src/shared/alerts.ts` + `src/main/scheduler.ts` (alertas), `src/renderer/src/pages/*` (telas), `tests/e2e/run-e2e.mjs`.
+Referências clonadas em `C:\Users\Matheus\Desktop\Projetos\_referencias\`.
 
-## 8. Último build
-02/11/2026 — `dist/JurisDesktop-Setup-0.1.0.exe` (SHA-256 3102232d…5268) e `dist/JurisDesktop-Portable-0.1.0.exe` (SHA-256 25dc6838…7846). Sem assinatura digital.
+## 7. Último commit / remoto
+Ver `git log -1`. Remoto privado: https://github.com/mmatheusrod-hue/JurisDesktop.
 
-## 9. Último commit
-Ver `git log -1`. Remoto: repositório **privado** https://github.com/mmatheusrod-hue/JurisDesktop (`main` sincronizada em 02/11/2026). Autor dos commits configurado só neste repositório (`git config` local): `mmatheusrod-hue` com e-mail privado `noreply` do GitHub.
-
-## 10. Próxima atividade prioritária
-Ver `PROXIMAS_TAREFAS.md` — item 1.
-
-## Problemas conhecidos do ambiente de desenvolvimento
-- Janelas `offscreen`/transparentes do Electron não carregam páginas neste computador; por isso o ícone é gerado em Node puro (`scripts/make-icon.mjs`).
-- GitHub CLI 2.103.3 instalado em `C:\Program Files\GitHub CLI\gh.exe` (login no cofre do Windows). O Git global não foi configurado para usar o `gh`; para publicar, use o comando de push registrado em `CHECKPOINT.json` (`remotoGit.comandoPush`) ou rode `gh auth setup-git` uma vez.
+## 8. Próxima atividade
+`PROXIMAS_TAREFAS.md`, item 1.
