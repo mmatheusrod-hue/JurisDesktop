@@ -24,9 +24,13 @@ _Atualizado em 03/11/2026 (V2 em andamento + SaaS multiescritórios, primeira fa
   - cadastro com e-mail verificado (e-mail **simulado**, sem SMTP), login, MFA TOTP, sessões revogáveis e bloqueio por tentativas;
   - escritórios, papéis conferidos no servidor, convites e auditoria sem segredos.
 - **Integrações por escritório**:
-  - chaves Claude, OpenAI e ElevenLabs cifradas, com teste e revogação;
-  - Google OAuth + PKCE e pareamento por QR, testados apenas com Google **simulado**;
-  - WhatsApp "Aguardando configuração Meta".
+  - chaves Claude, OpenAI e ElevenLabs cifradas, com teste e revogação, e áudio de teste ElevenLabs só com autorização;
+  - Google apenas por OAuth + PKCE (sem QR), testado com Google **simulado**.
+- **WhatsApp oficial (aba "WhatsApp e atendimento")**:
+  - conexão pelo Embedded Signup da Meta; o QR ou código, quando existe, é o da própria Meta;
+  - webhook assinado, fila com DLQ, atendimento com consentimento, HUMANO e SAIR;
+  - simulador DEMO e funil com decisões humanas.
+  - Testado com a Meta **simulada**; o real depende das credenciais Meta e de HTTPS.
 - **Desktop**:
   - modo escritório opcional, com login → escolher/criar escritório → painel;
   - banco separado por escritório e token só no processo principal;
@@ -37,7 +41,7 @@ _Atualizado em 03/11/2026 (V2 em andamento + SaaS multiescritórios, primeira fa
 REA 6.8.0 instalado de forma isolada (Node portátil, sem scripts de instalação, sem setup global) e validado. Foram 65 evidências reais: 5 no nosso app e 60 na conta Jusfy do usuário. `REA_ANALISE_STATUS=CONCLUIDA_COM_LIMITES` (a fonte de dados do servidor da Jusfy e os iframes não são observáveis). Relatórios em `docs/REA/`.
 
 ## 4. Testes
-Código atual: **72 unitários** e **22 E2E** (T01–T20 no modo local e T21–T24 no modo escritório). O executável 0.2.0 tem 56 unitários e 19 E2E. Detalhes em `docs/RESULTADOS_TESTES.md`.
+Código atual: **82 unitários** e **24 E2E** (T01–T20 no modo local; T21–T26 no modo escritório, incluindo WhatsApp e funil). O executável 0.2.0 tem 56 unitários e 19 E2E. Detalhes em `docs/RESULTADOS_TESTES.md`.
 
 ## 5. Não testado / pendente
 - Varredura real pela OAB 411056/SP no DJEN de produção: **executada** em 02/11/2026, com 365/365 dias, 118 processos e 15/15 dos recentes da Jusfy encontrados. A cobertura continua limitada ao DJEN.

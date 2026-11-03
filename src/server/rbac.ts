@@ -21,6 +21,13 @@ export type Permissao =
   | 'ia.usar'
   | 'consumo.ver'
   | 'auditoria.ver'
+  // WhatsApp: quem administra/desconecta o número e quem atende/recebe as conversas.
+  | 'whatsapp.gerenciar'
+  | 'whatsapp.atender'
+  // Funil: ver e movimentar leads; decisões que exigem advogado(a) (contratação, conferência, aprovação, protocolo).
+  | 'leads.ver'
+  | 'leads.atender'
+  | 'leads.decidir'
 
 const TODAS: Permissao[] = [
   'escritorio.gerenciar',
@@ -32,14 +39,19 @@ const TODAS: Permissao[] = [
   'ia.configurar',
   'ia.usar',
   'consumo.ver',
-  'auditoria.ver'
+  'auditoria.ver',
+  'whatsapp.gerenciar',
+  'whatsapp.atender',
+  'leads.ver',
+  'leads.atender',
+  'leads.decidir'
 ]
 
 const MAPA: Record<Papel, Permissao[]> = {
   socio: TODAS,
-  advogado: ['equipe.ver', 'integracoes.ver', 'google.conectar', 'ia.usar', 'consumo.ver'],
-  assistente: ['equipe.ver', 'integracoes.ver', 'google.conectar', 'ia.usar'],
-  recepcao: ['equipe.ver', 'google.conectar'],
+  advogado: ['equipe.ver', 'integracoes.ver', 'google.conectar', 'ia.usar', 'consumo.ver', 'whatsapp.atender', 'leads.ver', 'leads.atender', 'leads.decidir'],
+  assistente: ['equipe.ver', 'integracoes.ver', 'google.conectar', 'ia.usar', 'whatsapp.atender', 'leads.ver', 'leads.atender'],
+  recepcao: ['equipe.ver', 'google.conectar', 'whatsapp.atender', 'leads.ver', 'leads.atender'],
   colaborador: []
 }
 

@@ -21,12 +21,13 @@ Concluído: V1 preservada; REA validado e Jusfy investigada (docs/REA); descober
 
 | # | Prioridade | Objetivo | Estado |
 |---|---|---|---|
-| S1 | P0 | **Decisão do usuário:** o arquivo `docs/WHATSAPP_QR_MULTI_TENANT_CRITERIOS_TESTE.md` (criado fora desta sessão) pede o QR para o WhatsApp, via Embedded Signup oficial da Meta, mais um simulador DEMO. Hoje o QR está ligado ao Google | aguarda decisão |
+| S1 | P0 | QR para o WhatsApp (Embedded Signup oficial) em vez do Google | **concluído** em 03/11/2026: QR do Google removido; WhatsApp oficial, atendimento, simulador DEMO e funil implementados (82 unitários, 24 E2E) |
 | S2 | P0 | Teste real do Google: cliente OAuth do produto no Google Cloud | bloqueado (credencial) |
 | S3 | P0 | Teste real das chaves Claude, OpenAI e ElevenLabs com chaves do escritório | bloqueado (credencial) |
 | S4 | P1 | SMTP para verificação, convite e recuperação | bloqueado (provedor) |
 | S5 | P1 | Fase 4: proxy de IA no servidor com registro de consumo, filas idempotentes, CRM/leads, Agenda (free/busy), Drive por escritório e gates humanos com identidade validada | planejado |
 | S6 | P1 | Fase 5: Postgres + RLS dedicado no Ubuntu, API HTTPS própria, healthchecks e SSH por chave; nunca expor `:8765` | planejado |
+| S8 | P0 | Teste real do WhatsApp: app Meta (App ID, Configuration ID, segredo, token do webhook), WABA e HTTPS público com o domínio cadastrado na Meta | bloqueado (credencial + Fase 5) |
 | S7 | P2 | Reconstruir o executável com a fatia SaaS e testar E2E no .exe | pendente |
 
 ## Pedidos do usuário em fila (02/11/2026)

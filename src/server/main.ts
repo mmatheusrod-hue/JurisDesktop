@@ -51,9 +51,20 @@ async function main() {
     ambiente === 'teste' && process.env.JURIS_CP_PROVEDORES_BASE
       ? { anthropic: process.env.JURIS_CP_PROVEDORES_BASE, openai: process.env.JURIS_CP_PROVEDORES_BASE, elevenlabs: process.env.JURIS_CP_PROVEDORES_BASE }
       : undefined
+  const meta =
+    process.env.META_APP_ID && process.env.META_APP_SECRET && process.env.META_CONFIG_ID && process.env.META_WEBHOOK_VERIFY_TOKEN
+      ? {
+          appId: process.env.META_APP_ID,
+          appSecret: process.env.META_APP_SECRET,
+          configId: process.env.META_CONFIG_ID,
+          verifyToken: process.env.META_WEBHOOK_VERIFY_TOKEN,
+          versao: process.env.META_GRAPH_VERSION || undefined,
+          ...(ambiente === 'teste' && process.env.JURIS_CP_META_GRAPH_BASE ? { graphBase: process.env.JURIS_CP_META_GRAPH_BASE } : {})
+        }
+      : null
   // Porta 0 = escolhida pelo sistema (testes). O endereço público é ajustado depois de conhecer a porta.
   let publicUrl = process.env.JURIS_CP_PUBLIC_URL || ''
-  const cp = createControlPlane({ dataDir, publicUrl: publicUrl || `http://${host}:${port}`, masterKey: chaveMestra(), ambiente, google, provedores })
+  const cp = createControlPlane({ dataDir, publicUrl: publicUrl || `http://${host}:${port}`, masterKey: chaveMestra(), ambiente, google, provedores, meta })
   const server = await cp.listen(cp0.port, host)
   const addr = server.address()
   const realPort = typeof addr === 'object' && addr ? addr.port : port
@@ -62,10 +73,10 @@ async function main() {
     server.close()
     cp.close()
     publicUrl = `http://${host}:${realPort}`
-    const cp2 = createControlPlane({ dataDir, publicUrl, masterKey: chaveMestra(), ambiente, google, provedores })
+    const cp2 = createControlPlane({ dataDir, publicUrl, masterKey: chaveMestra(), ambiente, google, provedores, meta })
     await cp2.listen(realPort, host)
   }
-  console.log(JSON.stringify({ pronto: true, url: `http://${host}:${realPort}`, ambiente, dataDir, emailSimulado: ambiente !== 'producao', googleConfigurado: !!google }))
+  console.log(JSON.stringify({ pronto: true, url: `http://${host}:${realPort}`, ambiente, dataDir, emailSimulado: ambiente !== 'producao', googleConfigurado: !!google, metaConfigurada: !!meta }))
 }
 
 main().catch((e) => {

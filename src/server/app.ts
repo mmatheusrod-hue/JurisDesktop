@@ -15,6 +15,10 @@ import {
 } from './crypto'
 import { isPapel, pode, permissoes, type Papel, type Permissao, PAPEL_ROTULO } from './rbac'
 import { isValidCNPJ, isValidEmail, isValidUF } from '../shared/validators'
+import { HttpError, type UserRow, type SessionRow, type Ctx, type RouteDef, type Acesso } from './tipos'
+import { criarModuloWhatsApp, type MetaConfig } from './whatsapp'
+
+export { HttpError }
 
 export const TERMOS_VERSAO = 'v1-2026-11'
 
@@ -33,33 +37,10 @@ export interface ControlPlaneOptions {
   /** Bases das APIs dos provedores (substituídas apenas em testes automatizados). */
   provedores?: Partial<Record<ProvedorChave, string>>
   sessao?: { inatividadeMs?: number; absolutaMs?: number }
+  /** WhatsApp Business Platform: App ID, segredo, Configuration ID do Embedded Signup e token do webhook. */
+  meta?: MetaConfig | null
 }
 
-export class HttpError extends Error {
-  constructor(public status: number, public code: string, message: string) {
-    super(message)
-  }
-}
-
-interface UserRow {
-  id: string
-  email: string
-  nome: string
-  password_hash: string
-  email_verified_at: string | null
-  mfa_secret_enc: string | null
-  mfa_enabled: number
-  failed_logins: number
-  locked_until: string | null
-}
-interface SessionRow {
-  id: string
-  user_id: string
-  active_tenant_id: string | null
-  expires_at: string
-  idle_expires_at: string
-  last_seen_at: string
-}
 interface TenantRow {
   id: string
   nome: string
@@ -68,30 +49,6 @@ interface TenantRow {
   oab_uf: string | null
   exige_mfa: number
   created_at: string
-}
-
-interface Ctx {
-  req: IncomingMessage
-  res: ServerResponse
-  url: URL
-  ip: string
-  params: Record<string, string>
-  body: any
-  session?: SessionRow
-  user?: UserRow
-  tenantId?: string
-  papel?: Papel
-}
-
-type Acesso = 'publico' | 'conta' | 'escritorio'
-interface RouteDef {
-  method: string
-  path: string
-  acesso: Acesso
-  perm?: Permissao
-  html?: boolean
-  status?: number
-  h: (c: Ctx) => unknown | Promise<unknown>
 }
 
 const PROVEDOR_INFO: Record<ProvedorChave | 'google' | 'whatsapp', { nome: string; base?: string }> = {
@@ -139,7 +96,6 @@ export function createControlPlane(opts: ControlPlaneOptions) {
     ip: new Limiter(300, 15 * 60_000, agora),
     cadastro: new Limiter(30, 60 * 60_000, agora),
     codigoEmail: new Limiter(10, 15 * 60_000, agora),
-    pareamento: new Limiter(5, 5 * 60_000, agora)
   }
 
   // ── utilidades ──────────────────────────────────────────────────────────────
@@ -486,21 +442,6 @@ export function createControlPlane(opts: ControlPlaneOptions) {
     res.end(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(titulo)} — Juris Desktop</title>
 <style>body{font-family:system-ui,Segoe UI,Arial,sans-serif;background:#f4f5f7;margin:0;padding:24px;color:#1f2937}main{max-width:420px;margin:auto;background:#fff;border-radius:12px;padding:24px;box-shadow:0 1px 3px #0002}h1{font-size:20px}label{display:block;margin:12px 0 4px;font-size:14px}input{width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:16px}button{margin-top:16px;width:100%;padding:12px;border:0;border-radius:8px;background:#1d4ed8;color:#fff;font-size:16px}.muted{color:#64748b;font-size:13px}</style></head>
 <body><main><h1>${esc(titulo)}</h1>${corpo}</main></body></html>`)
-  }
-
-  function pairingValido(id: string, nonce: string) {
-    const p = get<{ id: string; tenant_id: string; user_id: string; finalidade: string; nonce_hash: string; estado: string; expires_at: string }>(
-      db,
-      'SELECT * FROM pairings WHERE id = :id',
-      { id }
-    )
-    if (!p || typeof nonce !== 'string' || !safeEqualHex(sha256(nonce), p.nonce_hash)) return { p: null, motivo: 'invalido' as const }
-    if (p.estado === 'pending' && p.expires_at < iso()) {
-      run(db, "UPDATE pairings SET estado = 'expired' WHERE id = :id", { id })
-      return { p: null, motivo: 'expirado' as const }
-    }
-    if (p.estado !== 'pending') return { p: null, motivo: p.estado === 'expired' ? ('expirado' as const) : ('usado' as const) }
-    return { p, motivo: null }
   }
 
   // ── rotas ─────────────────────────────────────────────────────────────────
@@ -999,57 +940,6 @@ export function createControlPlane(opts: ControlPlaneOptions) {
     { perm: 'integracoes.ver' }
   )
 
-  rota(
-    'POST',
-    '/v1/tenant/pairings',
-    'escritorio',
-    (c) => {
-      const finalidade = c.body.finalidade === 'google' ? 'google' : null
-      if (!finalidade) throw new HttpError(400, 'FINALIDADE_INVALIDA', 'Finalidade de pareamento não suportada.')
-      const id = randomUUID()
-      const nonce = randomToken(18)
-      const exp = iso(agora() + 5 * 60_000)
-      run(db, "INSERT INTO pairings(id, tenant_id, user_id, finalidade, nonce_hash, estado, expires_at, created_at) VALUES (:id,:t,:u,:f,:h,'pending',:exp,:now)", {
-        id,
-        t: c.tenantId,
-        u: c.user!.id,
-        f: finalidade,
-        h: sha256(nonce),
-        exp,
-        now: iso()
-      })
-      auditar({ tenantId: c.tenantId, userId: c.user!.id, acao: 'pareamento.criado', alvo: id, resultado: 'ok', ip: c.ip, detalhes: { finalidade } })
-      return {
-        id,
-        url: `${publicUrl}/pair/${id}?n=${nonce}`,
-        expiraEm: exp,
-        alcancavelPorCelular: !/^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])/i.test(publicUrl)
-      }
-    },
-    { perm: 'google.conectar', status: 201 }
-  )
-
-  rota(
-    'GET',
-    '/v1/tenant/pairings/:id',
-    'escritorio',
-    (c) => {
-      const p = get<{ id: string; estado: string; expires_at: string }>(db, 'SELECT id, estado, expires_at FROM pairings WHERE id = :id AND tenant_id = :t AND user_id = :u', {
-        id: c.params.id,
-        t: c.tenantId,
-        u: c.user!.id
-      })
-      if (!p) throw new HttpError(404, 'PAREAMENTO_NAO_ENCONTRADO', 'Pareamento não encontrado.')
-      let estado = p.estado
-      if (estado === 'pending' && p.expires_at < iso()) {
-        run(db, "UPDATE pairings SET estado = 'expired' WHERE id = :id", { id: p.id })
-        estado = 'expired'
-      }
-      return { id: p.id, estado, expiraEm: p.expires_at }
-    },
-    { perm: 'google.conectar' }
-  )
-
   interface AiRow {
     claude_ativo: number
     openai_ativo: number
@@ -1149,7 +1039,7 @@ export function createControlPlane(opts: ControlPlaneOptions) {
     { perm: 'auditoria.ver' }
   )
 
-  // ── páginas públicas: retorno do OAuth e aprovação de QR pelo celular ────
+  // ── página pública: retorno do OAuth do Google (sem QR — Google usa só OAuth + PKCE) ────
   rota(
     'GET',
     '/v1/oauth/google/callback',
@@ -1219,62 +1109,62 @@ export function createControlPlane(opts: ControlPlaneOptions) {
     { html: true }
   )
 
-  rota(
-    'GET',
-    '/pair/:id',
-    'publico',
-    (c) => {
-      const n = c.url.searchParams.get('n') ?? ''
-      const { p, motivo } = pairingValido(c.params.id, n)
-      if (!p) return pagina(c.res, 410, motivo === 'expirado' ? 'QR Code expirado' : 'QR Code inválido', '<p>Gere um novo QR Code no Juris Desktop (Integrações → Google → Conectar pelo celular).</p>')
-      return pagina(
-        c.res,
-        200,
-        'Confirmar pareamento',
-        `<p>Entre com a <b>mesma conta</b> usada no Juris Desktop para autorizar a conexão do Google neste escritório.</p>
-<form method="post" action="/pair/${esc(p.id)}" autocomplete="on">
-<input type="hidden" name="n" value="${esc(n)}">
-<label for="email">E-mail</label><input id="email" name="email" type="email" required autocomplete="username">
-<label for="senha">Senha</label><input id="senha" name="senha" type="password" required autocomplete="current-password">
-<label for="mfa">Código do autenticador (se ativado)</label><input id="mfa" name="codigoMfa" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code">
-<button type="submit">Confirmar</button></form>
-<p class="muted">Este QR expira em poucos minutos e só funciona para o usuário e o escritório que o geraram. Nenhuma senha ou chave fica no QR.</p>`
-      )
-    },
-    { html: true }
-  )
-
+  // ── voz: áudio de teste ElevenLabs (somente com autorização explícita; consome créditos do escritório) ──
   rota(
     'POST',
-    '/pair/:id',
-    'publico',
-    (c) => {
-      lim.pareamento.check(`pair:${c.params.id}`)
-      const { p, motivo } = pairingValido(c.params.id, String(c.body.n ?? ''))
-      if (!p) return pagina(c.res, 410, motivo === 'expirado' ? 'QR Code expirado' : 'QR Code inválido', '<p>Gere um novo QR Code no Juris Desktop.</p>')
-      let user: UserRow
-      try {
-        user = autenticarCredenciais(c.body.email, c.body.senha, c.body.codigoMfa || undefined, c.ip)
-      } catch (e) {
-        const msg = e instanceof HttpError ? e.message : 'Não foi possível confirmar.'
-        return pagina(c.res, e instanceof HttpError ? e.status : 400, 'Não confirmado', `<p>${esc(msg)}</p><p class="muted">Volte e tente de novo.</p>`)
-      }
-      if (user.id !== p.user_id || !membership(p.tenant_id, user.id)) {
-        auditar({ tenantId: p.tenant_id, userId: user.id, acao: 'pareamento.aprovar', alvo: p.id, resultado: 'negado', ip: c.ip })
-        return pagina(c.res, 403, 'Não autorizado', '<p>Este QR Code foi gerado para outro usuário ou escritório.</p>')
-      }
-      run(db, "UPDATE pairings SET estado = 'approved', approved_at = :now WHERE id = :id AND estado = 'pending'", { now: iso(), id: p.id })
-      auditar({ tenantId: p.tenant_id, userId: user.id, acao: 'pareamento.aprovado', alvo: p.id, resultado: 'ok', ip: c.ip })
-      if (p.finalidade === 'google' && google) {
-        const r = criarEstadoGoogle(p.tenant_id, user.id, ['agenda'])
-        c.res.writeHead(303, { location: r.authUrl, 'cache-control': 'no-store' })
-        c.res.end()
-        return
-      }
-      return pagina(c.res, 200, 'Pareamento aprovado', '<p>Pareamento confirmado. O login com Google ainda não está configurado neste servidor.</p>')
+    '/v1/tenant/integrations/elevenlabs/audio-teste',
+    'escritorio',
+    async (c) => {
+      if (c.body.consentimento !== true) throw new HttpError(400, 'CONSENTIMENTO_NECESSARIO', 'Confirme que autoriza gerar um áudio de teste (consome créditos da ElevenLabs do escritório).')
+      const r = conexao(c.tenantId!, 'elevenlabs')
+      if (!r?.secret_enc || r.estado !== 'conectado') throw new HttpError(409, 'NAO_CONECTADO', 'Conecte a chave da ElevenLabs primeiro.')
+      const chave = vault.decrypt(`tenant:${c.tenantId}`, r.secret_enc)
+      const base = (opts.provedores?.elevenlabs ?? PROVEDOR_INFO.elevenlabs.base!).replace(/\/+$/, '')
+      const vozes: any = await fetchFn(`${base}/v1/voices`, { headers: { 'xi-api-key': chave }, signal: AbortSignal.timeout(15000) })
+        .then((x) => (x.ok ? x.json() : null))
+        .catch(() => null)
+      const voz = typeof c.body.vozId === 'string' && c.body.vozId ? c.body.vozId : vozes?.voices?.[0]?.voice_id
+      if (!voz) throw new HttpError(502, 'SEM_VOZ', 'A ElevenLabs não retornou nenhuma voz disponível para esta chave.')
+      const texto = typeof c.body.texto === 'string' && c.body.texto.trim() ? c.body.texto.trim().slice(0, 200) : 'Olá! Este é um áudio de teste do Juris Desktop.'
+      const a = await fetchFn(`${base}/v1/text-to-speech/${encodeURIComponent(voz)}?output_format=mp3_44100_128`, {
+        method: 'POST',
+        headers: { 'xi-api-key': chave, 'content-type': 'application/json', accept: 'audio/mpeg' },
+        body: JSON.stringify({ text: texto, model_id: 'eleven_multilingual_v2' }),
+        signal: AbortSignal.timeout(30000)
+      }).catch(() => null)
+      if (!a || !a.ok) throw new HttpError(502, 'TTS_FALHOU', `A ElevenLabs não gerou o áudio${a ? ` (HTTP ${a.status})` : ''}.`)
+      const buf = Buffer.from(await a.arrayBuffer())
+      if (buf.length > 2_000_000) throw new HttpError(502, 'AUDIO_GRANDE', 'Áudio maior que o limite de teste.')
+      run(db, 'INSERT INTO usage_ledger(tenant_id, provider, tarefa, modelo, custo_brl, ator, created_at) VALUES (:t,:p,:ta,:m,0,:a,:now)', {
+        t: c.tenantId,
+        p: 'elevenlabs',
+        ta: 'audio_teste',
+        m: 'eleven_multilingual_v2',
+        a: c.user!.id,
+        now: iso()
+      })
+      auditar({ tenantId: c.tenantId, userId: c.user!.id, acao: 'voz.audio_teste', resultado: 'ok', ip: c.ip, detalhes: { bytes: buf.length } })
+      return { mime: 'audio/mpeg', audioBase64: buf.toString('base64'), bytes: buf.length, texto, aviso: 'Áudio de teste gerado com autorização. Nenhum áudio é enviado a clientes sem consentimento e revisão.' }
     },
-    { html: true }
+    { perm: 'integracoes.gerenciar' }
   )
+
+  // ── WhatsApp oficial, atendimento e funil (módulo separado) ──
+  const whatsapp = criarModuloWhatsApp({
+    db,
+    vault,
+    iso,
+    agora,
+    fetchFn,
+    meta: opts.meta?.appId ? opts.meta : null,
+    publicUrl,
+    auditar,
+    pagina,
+    esc,
+    nomeEscritorio: (t) => get<{ nome: string }>(db, 'SELECT nome FROM tenants WHERE id = :t', { t })?.nome ?? 'do escritório',
+    googleConectado: (t, u) => !!conexao(t, 'google', u)?.secret_enc
+  })
+  R.push(...whatsapp.rotas)
 
   // ── despacho ──────────────────────────────────────────────────────────────
   const compiladas = R.map((r) => ({ def: r, re: new RegExp('^' + r.path.replace(/:(\w+)/g, '(?<$1>[^/]+)') + '$') }))
@@ -1289,7 +1179,7 @@ export function createControlPlane(opts: ControlPlaneOptions) {
     res.end(JSON.stringify(body))
   }
 
-  function lerCorpo(req: IncomingMessage, limite = 64 * 1024): Promise<string> {
+  function lerCorpo(req: IncomingMessage, limite = 64 * 1024): Promise<Buffer> {
     return new Promise((resolve, reject) => {
       let n = 0
       const partes: Buffer[] = []
@@ -1300,7 +1190,7 @@ export function createControlPlane(opts: ControlPlaneOptions) {
           req.destroy()
         } else partes.push(d)
       })
-      req.on('end', () => resolve(Buffer.concat(partes).toString('utf8')))
+      req.on('end', () => resolve(Buffer.concat(partes)))
       req.on('error', reject)
     })
   }
@@ -1317,8 +1207,10 @@ export function createControlPlane(opts: ControlPlaneOptions) {
       def = achada.def
       params = { ...(achada.re.exec(url.pathname)!.groups ?? {}) }
       let body: any = {}
+      let rawBuf: Buffer = Buffer.alloc(0)
       if (req.method === 'POST' || req.method === 'PUT' || req.method === 'PATCH') {
-        const raw = await lerCorpo(req)
+        rawBuf = await lerCorpo(req, def.limiteCorpo)
+        const raw = rawBuf.toString('utf8')
         const tipo = String(req.headers['content-type'] ?? '')
         if (def.html) body = Object.fromEntries(new URLSearchParams(raw))
         else if (!raw) body = {}
@@ -1332,7 +1224,7 @@ export function createControlPlane(opts: ControlPlaneOptions) {
         }
         if (body === null || typeof body !== 'object' || Array.isArray(body)) body = {}
       }
-      const c: Ctx = { req, res, url, ip, params, body }
+      const c: Ctx = { req, res, url, ip, params, body, raw: rawBuf }
       if (def.acesso !== 'publico') autenticar(c)
       if (def.acesso === 'escritorio') exigirEscritorio(c)
       if (def.perm) exigirPermissao(c, def.perm)
@@ -1354,6 +1246,8 @@ export function createControlPlane(opts: ControlPlaneOptions) {
     db,
     handle,
     rotas: R.map((r) => ({ method: r.method, path: r.path, acesso: r.acesso, perm: r.perm ?? null })),
+    /** Processa a fila de envio do WhatsApp (tentativas limitadas, DLQ e limite por escritório). */
+    processarFila: () => whatsapp.processarFila(),
     /** Registra consumo estimado de IA (usado pelo proxy de IA da Fase 4 e pelos testes). */
     registrarConsumo(tenantId: string, e: { provider: string; tarefa: string; modelo?: string; custoBRL: number; ator?: string }) {
       run(db, 'INSERT INTO usage_ledger(tenant_id, provider, tarefa, modelo, custo_brl, ator, created_at) VALUES (:t,:p,:ta,:m,:c,:a,:now)', {
@@ -1368,6 +1262,8 @@ export function createControlPlane(opts: ControlPlaneOptions) {
     },
     listen(port: number, host = '127.0.0.1'): Promise<Server> {
       const server = createServer((req, res) => void handle(req, res))
+      const fila = setInterval(() => void whatsapp.processarFila().catch((e) => console.error('[control-plane] fila:', (e as Error)?.message)), 5000)
+      server.on('close', () => clearInterval(fila))
       return new Promise((resolve) => server.listen(port, host, () => resolve(server)))
     },
     close() {

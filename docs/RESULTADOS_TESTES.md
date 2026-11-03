@@ -165,3 +165,46 @@ Testes do control plane: o servidor é real e os provedores são **simulados**.
 - WhatsApp Cloud API: faltam a conta Meta e a WABA.
 
 O executável 0.2.0 **não** contém esta fatia e ainda não foi reconstruído.
+
+## WhatsApp oficial por escritório + atendimento + funil (03/11/2026)
+
+Decisão do usuário: o QR é do WhatsApp, e só o oficial da Meta. O pareamento por QR do Google foi removido.
+
+| Suite | Resultado |
+|---|---|
+| Checagem de tipos | sem erros |
+| Unitários | **82/82**: 57 da V2, 15 do control plane e 10 do WhatsApp (`tests/unit/whatsapp.test.ts`, com a Meta e a ElevenLabs **simuladas**) |
+| E2E em modo de desenvolvimento | **24/24** na primeira execução: T01–T20 (modo local), T21–T24 (conta e escritórios), T25 (WhatsApp) e T26 (funil e isolamento) |
+
+| # | Cenário E2E | Resultado |
+|---|---|---|
+| T23 | Integrações: Google sem nenhum QR (só OAuth) e cartão do WhatsApp levando à aba própria | ✔ |
+| T25 | WhatsApp: "Não conectado" → "Conectar número" → "Aguardando configuração Meta" com instruções e **sem QR**; "WhatsApp pessoal" indisponível; simulador DEMO com aviso de automação e consentimento antes da triagem; lead "Previdenciário" criado; ID repetido não duplica; HUMANO pausa; SAIR bloqueia automação e resposta humana; número real recusado no simulador | ✔ |
+| T26 | Funil: agendamento marcado como SIMULADO (Google não conectado); contratação, conferência, aprovação e protocolo registrados como decisões humanas do sócio; checklist incompleto bloqueia a conferência; o escritório A não vê nem abre conversa ou lead do B e o estado do WhatsApp é separado | ✔ |
+
+Testes unitários do WhatsApp (Graph API simulada):
+- **Sem Meta:** estado "aguardando configuração" sem URL, token ou QR; webhook 503.
+- **Embedded Signup:**
+  - página com CSP restrita ao SDK oficial e sem o segredo do app;
+  - sessão de uso único;
+  - troca do código no servidor e prova da conexão por chamadas oficiais;
+  - token cifrado no banco.
+- **Número em uso** por outro escritório → 409. Cadastro cancelado não conecta.
+- **Webhook:**
+  - handshake;
+  - assinatura inválida ou ausente → 401;
+  - roteamento pelo número; número desconhecido descartado;
+  - reentrega não duplica; mensagem de 8 dias atrás recusada.
+- **Envio:** só com número ativo e dentro da janela de 24 h. Uma falha temporária gera 3 tentativas e depois vai para a DLQ. Resposta humana fora da janela é bloqueada.
+- **Token revogado** → "Autorização expirada" com orientação, recuperável ao reverificar.
+- **Atendimento:** consentimento, HUMANO, SAIR e opt-out; o modo demonstração faz zero chamadas à Meta; mensagens cifradas no banco.
+- **Funil:** o assistente que declara `papel: socio` no corpo recebe 403. Checklist, histórico com identidade e papel.
+- **ElevenLabs:** áudio de teste só com consentimento.
+- **Auditoria e métricas** sem conteúdo, token ou segredo.
+
+**Não testado com serviços reais:**
+- Meta: faltam app, WABA e HTTPS público.
+- Coexistência: depende da Meta.
+- Google, Anthropic, OpenAI, ElevenLabs e SMTP: faltam as credenciais.
+
+Executável ainda não reconstruído com esta fatia.

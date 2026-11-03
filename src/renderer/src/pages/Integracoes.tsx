@@ -1,10 +1,9 @@
 // Integrações do escritório ativo. Chaves são enviadas ao servidor e NUNCA voltam para esta tela.
 import { useEffect, useState } from 'react'
-import { Plug, CheckCircle2, XCircle, RefreshCw, Trash2, Smartphone, ExternalLink, Bot, Mic, MessageCircle, CalendarDays, Wallet } from 'lucide-react'
+import { Plug, CheckCircle2, XCircle, RefreshCw, Trash2, ExternalLink, Bot, Mic, MessageCircle, CalendarDays, Wallet, Volume2 } from 'lucide-react'
 import { call } from '../api'
-import { PageHeader, Card, Badge, Field, ErrorNote, Loading, useToast } from '../ui'
+import { PageHeader, Card, Badge, Field, ErrorNote, Loading, useToast, useNav } from '../ui'
 import { useAsync, fmtDateTime } from '../lib'
-import { QrSvg } from './Conta'
 
 type Integ = {
   provider: string
@@ -22,7 +21,7 @@ const ESTADO: Record<string, { rotulo: string; cor: 'green' | 'gray' | 'amber' |
   conectado: { rotulo: 'Conectado', cor: 'green' },
   nao_conectado: { rotulo: 'Não conectado', cor: 'gray' },
   revogado: { rotulo: 'Revogado', cor: 'amber' },
-  indisponivel: { rotulo: 'Aguardando configuração Meta', cor: 'amber' }
+  indisponivel: { rotulo: 'Ver aba WhatsApp', cor: 'gray' }
 }
 
 const CONSOLE: Record<string, string> = {
@@ -33,25 +32,26 @@ const CONSOLE: Record<string, string> = {
 
 export function Integracoes({ permissoes }: { permissoes: string[] }) {
   const toast = useToast()
+  const { go } = useNav()
   const { data, reload, error } = useAsync(() => call('integracoes.listar'), [])
   const gerencia = permissoes.includes('integracoes.gerenciar')
   if (error) return <ErrorNote error={String(error)} />
   if (!data) return <Loading />
   const lista = data.integracoes as Integ[]
   const google = lista.find((i) => i.provider === 'google')!
-  const whatsapp = lista.find((i) => i.provider === 'whatsapp')!
   return (
     <div className="stack" style={{ gap: 16 }}>
       <PageHeader title="Integrações" sub="Conexões deste escritório. Cada escritório conecta as próprias contas e paga as próprias APIs." />
       <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))' }}>
-        <GoogleCard g={google} configurado={data.googleConfigurado} alcancavel={data.alcancavelPorCelular} onChange={reload} />
-        <Card title={<span className="row"><MessageCircle size={16} /> {whatsapp.nome}</span>} actions={<EstadoBadge e={whatsapp.estado} />}>
+        <GoogleCard g={google} configurado={data.googleConfigurado} onChange={reload} />
+        <Card title={<span className="row"><MessageCircle size={16} /> WhatsApp Business (oficial)</span>}>
           <div className="stack small">
-            <p>{whatsapp.motivo}</p>
-            <p className="muted">
-              O número será conectado pelo cadastro oficial da Meta (WhatsApp Business Platform). Não usamos WhatsApp Web, cópia de sessão nem QR não oficial.
+            <p>
+              O número do escritório é conectado pelo cadastro oficial da Meta (WhatsApp Business Platform / Cloud API). Se a Meta pedir QR Code ou código, ele aparece na janela da própria Meta.
             </p>
-            <button className="btn" disabled title="Depende da configuração Meta do escritório">Conectar número</button>
+            <div>
+              <button className="btn btn-primary btn-sm" onClick={() => go({ page: 'whatsapp' })}>Abrir WhatsApp e atendimento</button>
+            </div>
           </div>
         </Card>
         {(['anthropic', 'openai', 'elevenlabs'] as const).map((p) => (
@@ -85,6 +85,7 @@ function ChaveCard({ i, gerencia, onChange, toast }: { i: Integ; gerencia: boole
   const [chave, setChave] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
+  const [autorizaAudio, setAutorizaAudio] = useState(false)
   const Icon = i.provider === 'elevenlabs' ? Mic : Bot
   const executar = async (fn: () => Promise<unknown>, ok?: string) => {
     setErr(null)
@@ -131,6 +132,29 @@ function ChaveCard({ i, gerencia, onChange, toast }: { i: Integ; gerencia: boole
                 <Trash2 size={13} /> Revogar
               </button>
             </div>
+            {i.provider === 'elevenlabs' && i.conectado && (
+              <div className="stack small" style={{ borderTop: '1px solid var(--border)', paddingTop: 10 }}>
+                <label className="row" style={{ alignItems: 'flex-start' }}>
+                  <input type="checkbox" checked={autorizaAudio} onChange={(e) => setAutorizaAudio(e.target.checked)} />
+                  <span>Autorizo gerar um áudio de teste (consome créditos da ElevenLabs do escritório). Nenhum áudio é enviado a clientes sem consentimento e revisão.</span>
+                </label>
+                <div>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    disabled={busy || !autorizaAudio}
+                    onClick={() =>
+                      executar(async () => {
+                        const r = await call('integracoes.audioTeste', true)
+                        await new Audio(`data:${r.mime};base64,${r.audioBase64}`).play().catch(() => null)
+                      }, 'Áudio de teste gerado.')
+                    }
+                  >
+                    <Volume2 size={13} /> Gerar áudio de teste
+                  </button>
+                </div>
+              </div>
+            )}
           </form>
         ) : (
           <p className="small muted">Somente sócios/administradores do escritório conectam ou revogam chaves.</p>
@@ -141,30 +165,10 @@ function ChaveCard({ i, gerencia, onChange, toast }: { i: Integ; gerencia: boole
   )
 }
 
-function GoogleCard({ g, configurado, alcancavel, onChange }: { g: Integ; configurado: boolean; alcancavel: boolean; onChange: () => void }) {
+function GoogleCard({ g, configurado, onChange }: { g: Integ; configurado: boolean; onChange: () => void }) {
   const toast = useToast()
-  const [qr, setQr] = useState<{ id: string; expiraEm: string; qr: string[]; alcancavelPorCelular: boolean } | null>(null)
-  const [estadoQr, setEstadoQr] = useState<string>('pending')
   const [err, setErr] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-
-  useEffect(() => {
-    if (!qr) return
-    const t = setInterval(async () => {
-      try {
-        const s: any = await call('integracoes.statusPareamento', qr.id)
-        setEstadoQr(s.estado)
-        if (s.estado !== 'pending') {
-          clearInterval(t)
-          onChange()
-        }
-      } catch {
-        clearInterval(t)
-      }
-    }, 2500)
-    return () => clearInterval(t)
-  }, [qr, onChange])
-
   const executar = async (fn: () => Promise<unknown>) => {
     setErr(null)
     setBusy(true)
@@ -176,7 +180,6 @@ function GoogleCard({ g, configurado, alcancavel, onChange }: { g: Integ; config
       setBusy(false)
     }
   }
-
   return (
     <Card title={<span className="row"><CalendarDays size={16} /> {g.nome}</span>} actions={<EstadoBadge e={g.estado} />}>
       <div className="stack">
@@ -186,7 +189,7 @@ function GoogleCard({ g, configurado, alcancavel, onChange }: { g: Integ; config
             <div className="muted">Permissões: {g.escopos.filter((s) => s.startsWith('https')).map((s) => s.split('/').pop()).join(', ') || 'login'}</div>
           </div>
         ) : (
-          <p className="small muted">Cada pessoa conecta a própria conta Google deste escritório. Usamos o login oficial do Google (OAuth com PKCE) no navegador do sistema.</p>
+          <p className="small muted">Cada pessoa conecta a própria conta Google deste escritório pelo login oficial do Google (OAuth 2.0 com PKCE), no navegador do sistema.</p>
         )}
         {!configurado && (
           <p className="small" style={{ background: '#fff7e6', border: '1px solid #f3d19e', borderRadius: 8, padding: '8px 10px' }}>
@@ -197,9 +200,6 @@ function GoogleCard({ g, configurado, alcancavel, onChange }: { g: Integ; config
         <div className="row wrap">
           <button className="btn btn-primary btn-sm" disabled={busy || !configurado} onClick={() => executar(async () => { await call('integracoes.googleConectar', ['agenda']); toast('Abrimos o Google no seu navegador. Conclua a autorização lá.', 'info') })}>
             <ExternalLink size={13} /> {g.conectado ? 'Reconectar' : 'Conectar Google Agenda'}
-          </button>
-          <button className="btn btn-sm" disabled={busy} onClick={() => executar(async () => { setEstadoQr('pending'); setQr(await call('integracoes.parearCelular')) })}>
-            <Smartphone size={13} /> Conectar pelo celular
           </button>
           {g.conectado && (
             <>
@@ -212,20 +212,6 @@ function GoogleCard({ g, configurado, alcancavel, onChange }: { g: Integ; config
             </>
           )}
         </div>
-        {qr && (
-          <div className="row" style={{ alignItems: 'flex-start', gap: 14 }} aria-label="Pareamento pelo celular">
-            <QrSvg linhas={qr.qr} tamanho={150} titulo="QR Code de pareamento (sem senha nem chave)" />
-            <div className="stack small" style={{ gap: 6 }}>
-              <b>{estadoQr === 'pending' ? 'Aguardando confirmação no celular' : estadoQr === 'approved' ? 'Aprovado no celular' : 'QR expirado — gere outro'}</b>
-              <span className="muted">Vale até {fmtDateTime(qr.expiraEm)}. Só funciona para você, neste escritório, uma única vez. O QR não contém senha, token nem chave.</span>
-              {!qr.alcancavelPorCelular && !alcancavel && (
-                <span style={{ color: 'var(--danger)' }}>
-                  Atenção: o servidor está em 127.0.0.1 (este computador). O celular só alcançará o QR quando o servidor tiver endereço HTTPS próprio (Fase 5).
-                </span>
-              )}
-            </div>
-          </div>
-        )}
         <ErrorNote error={err} />
       </div>
     </Card>

@@ -324,12 +324,32 @@ export class Conta {
         if (!this.ctx.testMode) await shell.openExternal(r.authUrl)
         return { aberto: !this.ctx.testMode, expiraEm: r.expiraEm, escopos: r.escopos }
       },
-      'integracoes.parearCelular': async () => {
+      'integracoes.audioTeste': (consentimento: boolean, texto?: string) =>
+        (this.exigirEscritorio(), this.req<{ mime: string; audioBase64: string; bytes: number; aviso: string }>('POST', '/v1/tenant/integrations/elevenlabs/audio-teste', { consentimento, texto })),
+
+      // WhatsApp oficial (Cloud API / Embedded Signup da Meta), atendimento e funil
+      'whatsapp.estado': () => (this.exigirEscritorio(), this.req('GET', '/v1/tenant/whatsapp')),
+      'whatsapp.conectar': async (modo: string) => {
         this.exigirEscritorio()
-        const r = await this.req<{ id: string; url: string; expiraEm: string; alcancavelPorCelular: boolean }>('POST', '/v1/tenant/pairings', { finalidade: 'google' })
-        return { id: r.id, expiraEm: r.expiraEm, alcancavelPorCelular: r.alcancavelPorCelular, qr: matrizQr(r.url) }
+        const r = await this.req<{ url: string | null; estado: string }>('POST', '/v1/tenant/whatsapp/connect', { modo })
+        // O cadastro oficial da Meta abre no navegador do sistema; QR/código, se houver, é exibido pela própria Meta.
+        if (r.url && !this.ctx.testMode) await shell.openExternal(r.url)
+        const { url: _url, ...resto } = r as any
+        return { ...resto, abertoNoNavegador: !!r.url && !this.ctx.testMode, cadastroIniciado: !!r.url }
       },
-      'integracoes.statusPareamento': (id: string) => (this.exigirEscritorio(), this.req('GET', `/v1/tenant/pairings/${encodeURIComponent(id)}`)),
+      'whatsapp.verificar': () => (this.exigirEscritorio(), this.req('POST', '/v1/tenant/whatsapp/verify', {})),
+      'whatsapp.desconectar': () => (this.exigirEscritorio(), this.req('DELETE', '/v1/tenant/whatsapp')),
+      'whatsapp.simular': (d: { contato: string; texto: string; nome?: string; idMensagem?: string }) => (this.exigirEscritorio(), this.req('POST', '/v1/tenant/whatsapp/simular', d)),
+      'whatsapp.conversas': () => (this.exigirEscritorio(), this.req('GET', '/v1/tenant/whatsapp/conversas')),
+      'whatsapp.conversa': (id: string) => (this.exigirEscritorio(), this.req('GET', `/v1/tenant/whatsapp/conversas/${encodeURIComponent(id)}`)),
+      'whatsapp.assumir': (id: string) => (this.exigirEscritorio(), this.req('POST', `/v1/tenant/whatsapp/conversas/${encodeURIComponent(id)}/assumir`, {})),
+      'whatsapp.responder': (id: string, texto: string) => (this.exigirEscritorio(), this.req('POST', `/v1/tenant/whatsapp/conversas/${encodeURIComponent(id)}/responder`, { texto })),
+      'whatsapp.metricas': () => (this.exigirEscritorio(), this.req('GET', '/v1/tenant/whatsapp/metricas')),
+      'leads.listar': () => (this.exigirEscritorio(), this.req('GET', '/v1/tenant/leads')),
+      'leads.detalhe': (id: string) => (this.exigirEscritorio(), this.req('GET', `/v1/tenant/leads/${encodeURIComponent(id)}`)),
+      'leads.transicao': (id: string, para: string, nota?: string) => (this.exigirEscritorio(), this.req('POST', `/v1/tenant/leads/${encodeURIComponent(id)}/transicao`, { para, nota })),
+      'leads.checklist': (id: string, itemId: number, recebido: boolean) =>
+        (this.exigirEscritorio(), this.req('PATCH', `/v1/tenant/leads/${encodeURIComponent(id)}/checklist/${Number(itemId)}`, { recebido })),
       'ia.escritorio': () => (this.exigirEscritorio(), this.req('GET', '/v1/tenant/ai-settings')),
       'ia.salvarEscritorio': (d: Record<string, unknown>) => (this.exigirEscritorio(), this.req('PUT', '/v1/tenant/ai-settings', d)),
       'consumo.escritorio': () => (this.exigirEscritorio(), this.req('GET', '/v1/tenant/usage'))

@@ -160,6 +160,137 @@ const CP_MIGRATIONS: string[] = [
     created_at TEXT NOT NULL
   );
   CREATE INDEX ix_audit_tenant ON audit_events(tenant_id, id);
+  `,
+  // cp-v2 — WhatsApp Business Platform (Cloud API oficial) por escritório, atendimento com consentimento,
+  // funil com gates humanos e fila com idempotência. O QR de pareamento do Google foi removido do produto.
+  `
+  DROP TABLE IF EXISTS pairings;
+  CREATE TABLE wa_connections(
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL UNIQUE REFERENCES tenants(id),
+    modo TEXT NOT NULL,
+    estado TEXT NOT NULL,
+    waba_id TEXT,
+    phone_number_id TEXT UNIQUE,
+    numero_exibicao TEXT,
+    nome_verificado TEXT,
+    token_enc TEXT,
+    ultimo_erro TEXT,
+    verificado_em TEXT,
+    conectado_por TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE TABLE wa_signup_sessions(
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    user_id TEXT NOT NULL,
+    modo TEXT NOT NULL,
+    nonce_hash TEXT NOT NULL,
+    estado TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    mensagem TEXT,
+    created_at TEXT NOT NULL
+  );
+  CREATE TABLE wa_contacts(
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    wa_id_hash TEXT NOT NULL,
+    wa_id_enc TEXT NOT NULL,
+    nome_enc TEXT,
+    demo INTEGER NOT NULL DEFAULT 0,
+    consentimento TEXT NOT NULL DEFAULT 'pendente',
+    consentimento_em TEXT,
+    opt_out INTEGER NOT NULL DEFAULT 0,
+    opt_out_em TEXT,
+    created_at TEXT NOT NULL,
+    UNIQUE(tenant_id, wa_id_hash)
+  );
+  CREATE TABLE wa_conversations(
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    contact_id TEXT NOT NULL REFERENCES wa_contacts(id),
+    estado TEXT NOT NULL,
+    etapa_triagem INTEGER NOT NULL DEFAULT 0,
+    respostas_enc TEXT,
+    demo INTEGER NOT NULL DEFAULT 0,
+    janela_ate TEXT,
+    lead_id TEXT,
+    ultima_mensagem_em TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE INDEX ix_wa_conv_tenant ON wa_conversations(tenant_id, updated_at);
+  CREATE TABLE wa_messages(
+    id INTEGER PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    conversation_id TEXT NOT NULL REFERENCES wa_conversations(id),
+    wa_message_id TEXT NOT NULL,
+    direcao TEXT NOT NULL,
+    autor TEXT NOT NULL,
+    texto_enc TEXT NOT NULL,
+    status TEXT NOT NULL,
+    demo INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    UNIQUE(tenant_id, wa_message_id)
+  );
+  CREATE INDEX ix_wa_msg_conv ON wa_messages(conversation_id, id);
+  CREATE TABLE leads(
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    origem TEXT NOT NULL,
+    contact_id TEXT,
+    conversation_id TEXT,
+    area TEXT,
+    dados_enc TEXT,
+    estado TEXT NOT NULL,
+    demo INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE INDEX ix_leads_tenant ON leads(tenant_id, updated_at);
+  CREATE TABLE lead_events(
+    id INTEGER PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    lead_id TEXT NOT NULL REFERENCES leads(id),
+    de TEXT,
+    para TEXT NOT NULL,
+    user_id TEXT,
+    papel TEXT,
+    humano INTEGER NOT NULL DEFAULT 0,
+    nota TEXT,
+    created_at TEXT NOT NULL
+  );
+  CREATE TABLE lead_checklist(
+    id INTEGER PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    lead_id TEXT NOT NULL REFERENCES leads(id),
+    item TEXT NOT NULL,
+    recebido INTEGER NOT NULL DEFAULT 0,
+    conferido_por TEXT,
+    conferido_em TEXT
+  );
+  CREATE TABLE jobs(
+    id INTEGER PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    tipo TEXT NOT NULL,
+    chave_idempotencia TEXT NOT NULL UNIQUE,
+    ref TEXT,
+    estado TEXT NOT NULL,
+    tentativas INTEGER NOT NULL DEFAULT 0,
+    proxima_em TEXT NOT NULL,
+    ultimo_erro TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE INDEX ix_jobs_fila ON jobs(estado, proxima_em);
+  CREATE TABLE webhook_events(
+    id INTEGER PRIMARY KEY,
+    tenant_id TEXT,
+    assinatura_ok INTEGER NOT NULL,
+    resultado TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
   `
 ]
 

@@ -36,7 +36,7 @@ Observações do servidor que estão fora do escopo deste projeto e não foram a
 | Cofre local (DPAPI) | **EXISTE** | reutilizado para a sessão do desktop |
 | IA BYOK Anthropic local | **EXISTE** | `services/ai.ts`, chave no DPAPI |
 | OpenAI, ElevenLabs, Google OAuth, WhatsApp Cloud | **FALTA** | — |
-| Pareamento por QR Code | **FALTA** | — |
+| QR Code do WhatsApp (oficial da Meta) | **FALTA** | — |
 | Auditoria de segurança (eventos) | **FALTA** | a "Auditoria da rotina" atual é de produtividade, não de segurança |
 | Backups | **EXISTE** (desktop, por arquivo) | com um banco por escritório, o backup fica naturalmente separado |
 | Contêiner endurecido | **EXISTE** (sandbox) | reaproveitar o padrão: read-only, cap_drop, limites e loopback |
@@ -73,11 +73,12 @@ Observações do servidor que estão fora do escopo deste projeto e não foram a
    - `state` e `nonce` ficam guardados no servidor, ligados a escritório, usuário e validade de 10 min.
    - Os escopos são mínimos e incrementais: Agenda = `calendar.events`; Drive = `drive.file`.
    - O cliente OAuth é o do produto; cada escritório autoriza **a própria conta Google**.
-9. **QR Code**:
-   - É só um pareamento efêmero, com validade de 5 min e estado `pending/approved/expired/used`.
-   - O QR contém só uma URL com id e nonce, sem token, senha ou chave.
-   - Aprovar exige login do **mesmo usuário** e vínculo com o **mesmo escritório**. Aprovado, segue para o OAuth padrão do Google no celular.
-   - Não existe endpoint Google inventado.
+9. **QR Code — somente o oficial da Meta, para o WhatsApp** (decisão do usuário em 03/11/2026, conforme `docs/WHATSAPP_QR_MULTI_TENANT_CRITERIOS_TESTE.md`):
+   - O Google usa apenas OAuth 2.0 + PKCE no navegador; o pareamento por QR do Google foi **removido** (rotas, tabela e tela).
+   - O WhatsApp de cada escritório é conectado pelo **cadastro incorporado (Embedded Signup) oficial da Meta**, aberto no navegador do sistema a partir de uma página do servidor.
+   - Na coexistência com o app WhatsApp Business, o QR ou código é exibido **pela própria Meta**. O Juris Desktop não gera QR de WhatsApp, não usa WhatsApp Web e não reaproveita sessão.
+   - Sem App ID, Configuration ID, segredo e token de webhook da Meta, o estado é "Aguardando configuração Meta", nunca "Conectado".
+
 10. **IA por escritório**:
     - Claude e GPT são independentes; "usar ambos" define primário e revisor.
     - O envio ao segundo provedor exige consentimento explícito do escritório.
@@ -98,7 +99,7 @@ Observações do servidor que estão fora do escopo deste projeto e não foram a
 | `invites` | tenant | código com hash, e-mail, papel e validade |
 | `provider_connections` | tenant | provedor, `secret_enc`, final da chave, estado, último teste, conta e escopos (Google) |
 | `oauth_states` | tenant + usuário | `state_hash`, `code_verifier_enc`, nonce, escopos e validade |
-| `pairings` | tenant + usuário | id, `nonce_hash`, finalidade, estado e validade |
+| ~~`pairings`~~ | — | removida na migração `cp-v2` (QR do Google saiu do produto) |
 | `ai_settings` | tenant | primário, revisor, "usar ambos", consentimento do segundo provedor, orçamento em R$ |
 | `usage_ledger` | tenant | provedor, tarefa, modelo, tokens e custo estimado em R$ |
 | `audit_events` | tenant (ou global) | ator, ação, alvo, IP, resultado; **sem segredos** |
@@ -114,7 +115,7 @@ Desktop: **nenhuma migração de esquema**. Entram o arquivo `conta.json` (modo 
 |---|---|---|
 | 1 | Auditoria, matriz e decisões (este documento) | **concluída** |
 | 2 | Control plane: cadastro, verificação, login, MFA, sessões, escritórios, vínculos, papéis, convites e auditoria; desktop com modo escritório, login, escolha/criação de escritório e banco por escritório; testes entre escritórios | **primeira fatia implementada e testada** (seção 7). O e-mail ainda é simulado (sem SMTP) |
-| 3 | Painel de Integrações: chaves Claude, OpenAI e ElevenLabs cifradas por escritório, com teste real quando houver chave; Google OAuth PKCE; pareamento QR; WhatsApp oficial (cartão, depende de WABA) | **primeira fatia implementada**. Testada com provedores e Google **simulados**; falta teste real com chaves e cliente OAuth do usuário |
+| 3 | Painel de Integrações: chaves Claude, OpenAI e ElevenLabs cifradas por escritório, com teste real quando houver chave; Google OAuth PKCE; WhatsApp oficial (Embedded Signup + webhook + simulador DEMO) | **primeira fatia implementada**. Testada com provedores e Google **simulados**; falta teste real com chaves e cliente OAuth do usuário |
 | 4 | Filas com idempotência e DLQ, CRM e leads, atendimento, Agenda (free/busy e criação após confirmação), Drive (pastas por escritório e cliente), gates humanos e consumo de IA via servidor | planejada |
 | 5 | Postgres + RLS dedicado no Ubuntu, API HTTPS própria com rate limit, escopos e segredos em cofre, healthchecks e quotas; nunca expor `:8765`; checklist LGPD/DPA, backup/restore | planejada |
 
@@ -129,17 +130,17 @@ Desktop: **nenhuma migração de esquema**. Entram o arquivo `conta.json` (modo 
 ## 7. Primeira fatia vertical: o que existe agora (03/11/2026)
 
 ### Arquivos
-- **Servidor:** `src/server/app.ts` (rotas, autenticação, escritórios, integrações, PKCE, QR e auditoria), `crypto.ts` (scrypt, cofre AES-GCM/HKDF, TOTP), `rbac.ts`, `cp-db.ts` (migração `cp-v1`), `main.ts` (entrada que recusa sair do loopback).
-- **Desktop:** `src/main/conta.ts` (sessão no processo principal, banco por escritório, QR), `src/main/context.ts` (troca de banco), `src/main/index.ts` (bloqueio do IPC), `src/main/api.ts` (comandos `conta.*`, `equipe.*`, `integracoes.*`, `ia.*`, `consumo.*`, `escritorio.*`).
+- **Servidor:** `src/server/app.ts` (rotas, autenticação, escritórios, integrações, PKCE e auditoria), `whatsapp.ts` (WhatsApp oficial, atendimento e funil), `tipos.ts`, `crypto.ts` (scrypt, cofre AES-GCM/HKDF, TOTP), `rbac.ts`, `cp-db.ts` (migrações `cp-v1` e `cp-v2`), `main.ts` (entrada que recusa sair do loopback).
+- **Desktop:** `src/main/conta.ts` (sessão no processo principal e banco por escritório), `src/main/context.ts` (troca de banco), `src/main/index.ts` (bloqueio do IPC), `src/main/api.ts` (comandos `conta.*`, `equipe.*`, `integracoes.*`, `ia.*`, `consumo.*`, `escritorio.*`).
 - **Interface:** `pages/Conta.tsx` (login, cadastro, verificação, recuperação, escolher/criar escritório, convite), `pages/Integracoes.tsx`, `pages/Equipe.tsx` (equipe, papéis, MFA, auditoria), `App.tsx` (portão de conta, escritório ativo sempre visível).
 - **Testes:** `tests/unit/saas.test.ts` (15) e `tests/e2e/run-e2e.mjs` (T21–T24).
 
 ### Endpoints do control plane (`/v1`)
 | Acesso | Rotas |
 |---|---|
-| Público | `GET /health` · `POST /auth/register`, `/auth/verify-email`, `/auth/resend-verification`, `/auth/login`, `/auth/password-reset/request`, `/auth/password-reset/confirm` · `GET /oauth/google/callback` · `GET`/`POST /pair/:id` (página do celular) |
+| Público | `GET /health` · `POST /auth/register`, `/auth/verify-email`, `/auth/resend-verification`, `/auth/login`, `/auth/password-reset/request`, `/auth/password-reset/confirm` · `GET /oauth/google/callback` · `GET /whatsapp/cadastro/:id` (página do Embedded Signup) e `POST /whatsapp/cadastro/:id/concluir` · `GET`/`POST /webhooks/whatsapp` (verificação e assinatura) |
 | Conta (sessão) | `POST /auth/logout` · `GET /me` · `POST /me/mfa/setup`, `/me/mfa/enable` · `POST /tenants` · `POST /session/tenant` · `POST /invites/accept` |
-| Escritório ativo (tenant da sessão + permissão) | `GET`/`PATCH /tenant` · `GET /tenant/members`, `PATCH`/`DELETE /tenant/members/:userId` · `GET`/`POST /tenant/invites`, `DELETE /tenant/invites/:id` · `GET /tenant/integrations`, `PUT /tenant/integrations/:provider/key`, `POST /tenant/integrations/:provider/test`, `DELETE /tenant/integrations/:provider`, `POST /tenant/integrations/google/start` · `POST /tenant/pairings`, `GET /tenant/pairings/:id` · `GET`/`PUT /tenant/ai-settings` · `GET /tenant/usage` · `GET /tenant/audit` |
+| Escritório ativo (tenant da sessão + permissão) | `GET`/`PATCH /tenant` · `GET /tenant/members`, `PATCH`/`DELETE /tenant/members/:userId` · `GET`/`POST /tenant/invites`, `DELETE /tenant/invites/:id` · `GET /tenant/integrations`, `PUT /tenant/integrations/:provider/key`, `POST /tenant/integrations/:provider/test`, `DELETE /tenant/integrations/:provider`, `POST /tenant/integrations/google/start` · `POST /tenant/integrations/elevenlabs/audio-teste` · `GET /tenant/whatsapp`, `POST /tenant/whatsapp/connect`, `/verify`, `DELETE /tenant/whatsapp`, `POST /tenant/whatsapp/simular`, `GET /tenant/whatsapp/conversas[/:id]`, `POST …/assumir`, `…/responder`, `GET /tenant/whatsapp/metricas` · `GET /tenant/leads[/:id]`, `POST /tenant/leads/:id/transicao`, `PATCH /tenant/leads/:id/checklist/:itemId` · `GET`/`PUT /tenant/ai-settings` · `GET /tenant/usage` · `GET /tenant/audit` |
 
 ### Status real
 | Item | Status |
@@ -149,8 +150,8 @@ Desktop: **nenhuma migração de esquema**. Entram o arquivo `conta.json` (modo 
 | Isolamento entre escritórios (servidor: 401/403/404; desktop: banco por escritório) | **EXECUTADO/TESTADO**: 401 em todas as rotas protegidas, 404 cruzado, 403 por papel |
 | Chaves Claude/OpenAI/ElevenLabs cifradas, teste e revogação | **EXECUTADO/TESTADO com provedores simulados**; teste real pendente de chave do usuário |
 | Google OAuth Authorization Code + PKCE | **IMPLEMENTADO/TESTADO com Google simulado**; real **BLOQUEADO** (falta cliente OAuth no Google Cloud) |
-| Pareamento por QR | **EXECUTADO/TESTADO** no servidor e na tela. Com o servidor em 127.0.0.1 o celular não o alcança (a tela avisa) |
-| WhatsApp Cloud API | **PLANEJADO** (cartão "Aguardando configuração Meta", sem QR falso) |
+| WhatsApp oficial (Embedded Signup, webhook, envio) | **IMPLEMENTADO/TESTADO com a Meta simulada**; real **BLOQUEADO** (faltam o app da Meta, a WABA e o HTTPS público). Ver seção 8 |
+| Atendimento com consentimento, simulador DEMO e funil com gates humanos | **EXECUTADO/TESTADO** |
 | Consumo e orçamento de IA | **IMPLEMENTADO** (registro, alertas 50/80/100% e bloqueio testados); o proxy que registra o uso real é da Fase 4 |
 | Postgres + RLS, HTTPS público, worker 24/7, filas, gates humanos | **PLANEJADO** (Fases 4–5) |
 
@@ -168,3 +169,64 @@ Para o Google real, defina no servidor `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRE
 - O cliente OAuth do Google é **do produto**; cada escritório autoriza a **própria** conta.
 - Até existir o SMTP, o e-mail não sai do servidor. Em `JURIS_CP_AMBIENTE=producao`, o cadastro falha de forma explícita.
 - O modo local da V1 continua disponível. No mesmo computador, quem tem acesso ao Windows também tem acesso ao banco do modo local. O modo escritório não exibe esse banco.
+
+## 8. WhatsApp por escritório (decisão de 03/11/2026: o QR é do WhatsApp, e só o oficial da Meta)
+
+**Como funciona:**
+1. Em **WhatsApp e atendimento → Conexão do número**, o sócio escolhe o tipo de WhatsApp:
+   - **Cloud API**: número na API oficial.
+   - **Coexistência**: o app WhatsApp Business continua no celular, sujeito à elegibilidade da Meta.
+   - **WhatsApp pessoal**: indisponível, porque não existe API oficial para ele.
+2. Sem as credenciais Meta no servidor, o estado vai para "Aguardando configuração Meta" e a tela mostra as instruções. Nenhum token, URL ou QR é criado.
+3. Com as credenciais, o servidor cria uma sessão de cadastro de uso único (15 min) e o app abre `/whatsapp/cadastro/:id` no navegador do sistema.
+   - A página carrega o SDK oficial da Meta e chama o Embedded Signup.
+   - Na coexistência, a Meta mostra o QR ou código dela.
+4. O código de autorização volta ao servidor, que o troca pelo token usando o segredo do app (no servidor). A conexão só é dada como certa depois de chamadas oficiais:
+   - o número pertence à WABA;
+   - o app foi inscrito no webhook;
+   - o número responde.
+   Só então o estado fica **Ativo**, ou **Aguardando verificação**.
+5. Estados: não conectado, aguardando configuração, aguardando autenticação, aguardando verificação, ativo, desconectado, autorização expirada e erro. Cada um vem com uma orientação recuperável. Número já usado por outro escritório é recusado.
+
+**Webhook** (`/v1/webhooks/whatsapp`):
+- handshake com `hub.verify_token`;
+- assinatura `X-Hub-Signature-256` conferida em tempo constante;
+- roteamento pelo `phone_number_id` de cada escritório; número desconhecido é descartado;
+- idempotência pelo ID da mensagem;
+- mensagens com mais de 7 dias ou no futuro são recusadas;
+- métricas sem conteúdo.
+
+**Atendimento:**
+- O assistente só responde a quem escreveu primeiro.
+- Ele se identifica como automação, pede consentimento (LGPD) antes de qualquer triagem e oferece **HUMANO** a qualquer momento.
+- **SAIR** registra opt-out e bloqueia automação e respostas.
+- Não dá parecer jurídico.
+- Mensagens, nomes e números ficam cifrados por escritório.
+- O envio real passa por uma fila com idempotência, 3 tentativas e DLQ, com limite por escritório, e só dentro da janela de 24 h da Meta.
+
+**Simulador:** só aceita contatos `DEMO-`. Mostra "MODO DEMONSTRAÇÃO — NÃO CONECTADO AO WHATSAPP" e nunca chama a Meta.
+
+**Funil:**
+- Etapas: triagem → reunião (agenda **simulada** até o Google ser conectado) → contratação → conflito de interesses → checklist de documentos por área → conferência → minuta em revisão → aprovação → protocolo.
+- Contratação, conferência, aprovação e protocolo são **decisões humanas** de advogado ou sócio. O papel vem da sessão validada; `papel`/`humano` no corpo da requisição é ignorado.
+- O histórico registra quem decidiu e com qual papel.
+
+**SDK da Meta e SRI:** a Meta não publica hash fixo do SDK, então não há `integrity`. A mitigação é uma CSP restrita a `connect.facebook.net`, com nonce, numa página que não contém nenhum token do Juris Desktop.
+
+### Matriz dos casos de `docs/WHATSAPP_QR_MULTI_TENANT_CRITERIOS_TESTE.md`
+| Caso | Status | Onde |
+|---|---|---|
+| 1. Login → escritório → WhatsApp "Não conectado" | **EXECUTADO/TESTADO** | unit + E2E T25 |
+| 2. Sem credenciais Meta → "Aguardando configuração", sem token nem QR | **EXECUTADO/TESTADO** | unit + E2E T25 |
+| 3. Embedded Signup com prova por chamada oficial | **TESTADO com a Meta simulada**; real **BLOQUEADO** (credenciais Meta) | unit |
+| 4. Coexistência com QR/código da Meta | **IMPLEMENTADO** (`featureType` de coexistência); depende da Meta e da elegibilidade; **não testado** | — |
+| 5. Isolamento A/B: webhook, mensagens, métricas, logs, chaves | **EXECUTADO/TESTADO** | unit + E2E T26 |
+| 6. Mensagem DEMO gera lead só no escritório; duplicada não duplica | **EXECUTADO/TESTADO** | unit + E2E T25 |
+| 7. Consentimento, passagem para humano, nada externo sem autorização | **EXECUTADO/TESTADO** | unit + E2E T25 |
+| 8. Funil: agenda (simulada), contratação humana, checklist, minuta revisada | **EXECUTADO/TESTADO**. A minuta em si (DOCX/IA) é da Fase 4 | unit + E2E T26 |
+| 9. Token revogado, número em uso, cancelamento, falha de envio e reconexão | **EXECUTADO/TESTADO com a Meta simulada** | unit |
+| 10. Claude + GPT juntos; áudio de teste ElevenLabs autorizado | **EXECUTADO/TESTADO** (ElevenLabs simulada) | unit + E2E T23 |
+| 11. Build, typecheck, unitários, E2E e telas | ver `docs/RESULTADOS_TESTES.md` | — |
+| 12. `:8765` nunca publicado; nenhum token único reaproveitado | **MANTIDO**: o control plane recusa sair do loopback; o sandbox não foi alterado | — |
+
+**Variáveis do servidor para o WhatsApp real:** `META_APP_ID`, `META_APP_SECRET`, `META_CONFIG_ID`, `META_WEBHOOK_VERIFY_TOKEN` e, opcional, `META_GRAPH_VERSION` (padrão `v23.0`; confira a versão vigente na Meta). Também é preciso o domínio HTTPS do servidor cadastrado no app da Meta.

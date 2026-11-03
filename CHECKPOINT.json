@@ -4,7 +4,7 @@
   "branch": "feature/v2-automacao-juridica",
   "atualizadoEm": "2026-11-03",
   "agente": "Claude Code (Opus 5.5)",
-  "fase": "V2 + SaaS multiescritórios: fases 1–3 (primeira fatia) implementadas e testadas; fases 4–5 planejadas",
+  "fase": "V2 + SaaS multiescritórios: fases 1–3 e WhatsApp oficial (fatia 1) implementados e testados; fases 4–5 planejadas",
   "v1Preservada": {
     "tag": "v0.1.0",
     "executaveis": "C:/Users/Matheus/Desktop/Projetos/JurisDesktop-releases/v0.1.0",
@@ -26,9 +26,10 @@
     "Pendências de conferência de prazos (a694487): 57 unitários, 18 E2E em dev; ainda fora do executável",
     "Varredura real OAB 411056/SP (DJEN produção, 12 meses): 365/365 dias, 555 comunicações, 118 processos, 15/15 recentes da Jusfy encontrados",
     "SaaS fase 1: auditoria (código + Ubuntu, somente leitura) e docs/SAAS_MULTI_TENANT_PLANO.md",
-    "SaaS fases 2–3 (fatia 1): control plane em 127.0.0.1, login/MFA/sessões, escritórios, papéis, integrações cifradas, Google PKCE e QR (simulados), banco por escritório no desktop; 72 unitários e 22 E2E"
+    "SaaS fases 2–3 (fatia 1): control plane em 127.0.0.1, login/MFA/sessões, escritórios, papéis, integrações cifradas, Google PKCE e QR (simulados), banco por escritório no desktop; 72 unitários e 22 E2E",
+    "WhatsApp oficial por escritório (Embedded Signup, webhook assinado, fila/DLQ), atendimento com consentimento, simulador DEMO e funil com gates humanos; QR do Google removido; 82 unitários e 24 E2E"
   ],
-  "proximaAcao": "Decidir com o usuário: QR para WhatsApp (Embedded Signup oficial) vs Google; depois Fase 4 (filas, CRM/leads, agenda, gates humanos, proxy de IA com consumo) e itens da fila (resumo de intimação, importação da pasta Serviços, calculadoras próprias)",
+  "proximaAcao": "Fase 4 (proxy de IA no servidor, Agenda real, minuta DOCX com revisão) e itens da fila (resumo de intimação, importação da pasta Serviços, calculadoras próprias); credenciais Meta/Google para testes reais",
   "ultimoBuild": {
     "data": "2026-11-02",
     "instalador": "dist/JurisDesktop-Setup-0.2.0.exe",
@@ -43,10 +44,10 @@
     "comandoPush": "git -c credential.helper= -c \"credential.helper=!'C:/Program Files/GitHub CLI/gh.exe' auth git-credential\" push"
   },
   "pendenciasHumanas": [
+    "App Meta (App ID, Configuration ID, segredo, token do webhook) + WABA do escritório",
     "Cliente OAuth Google (GOOGLE_CLIENT_ID/SECRET)",
     "Chaves de API Anthropic/OpenAI/ElevenLabs do escritório para teste real",
     "SMTP para e-mails reais",
-    "Conta Meta Business + WABA para WhatsApp",
-    "SSH por chave para o Ubuntu (Fase 5)"
+    "HTTPS público dedicado para webhook e Embedded Signup (Fase 5) + SSH por chave para o Ubuntu"
   ]
 }

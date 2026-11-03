@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   LayoutDashboard, Scale, CalendarClock, ListChecks, CalendarDays, Users, Newspaper, FileText, Calculator, Bot,
-  ShieldCheck, Settings, Bell, Search, AlertTriangle, CheckCheck, X, FolderOpen, Gavel, User, File, Radar, Plug, UserCog, Building2, LogOut, Repeat
+  ShieldCheck, Settings, Bell, Search, AlertTriangle, CheckCheck, X, FolderOpen, Gavel, User, File, Radar, Plug, UserCog, Building2, LogOut, Repeat, MessageCircle
 } from 'lucide-react'
 import { ContaFlow, type ContaEstado } from './pages/Conta'
 import { Integracoes } from './pages/Integracoes'
 import { Equipe } from './pages/Equipe'
+import { WhatsApp } from './pages/WhatsApp'
 import { Descoberta } from './pages/Descoberta'
 import { call, onEvent, startupInfo } from './api'
 import { Nav, type Route, type PageId, Logo, useToast, Loading, Badge, useNav } from './ui'
@@ -77,7 +78,8 @@ const NAV: { id: PageId; label: string; icon: any; section?: string }[] = [
 
 /** Itens que só existem no modo escritório (conta com login). */
 const NAV_ESCRITORIO: { id: PageId; label: string; icon: any; section?: string }[] = [
-  { id: 'integracoes', label: 'Integrações', icon: Plug, section: 'Escritório e equipe' },
+  { id: 'whatsapp', label: 'WhatsApp e atendimento', icon: MessageCircle, section: 'Escritório e equipe' },
+  { id: 'integracoes', label: 'Integrações', icon: Plug },
   { id: 'equipe', label: 'Equipe e segurança', icon: UserCog }
 ]
 
@@ -239,6 +241,8 @@ function Shell({ profile, integrity, onProfile, conta }: { profile: Profile; int
 function Page({ route, profile, onProfile, conta }: { route: Route; profile: Profile; onProfile: (p: Profile) => void; conta: ContaEstado }) {
   const esc = conta.escritorioAtivo
   switch (route.page) {
+    case 'whatsapp':
+      return esc ? <WhatsApp permissoes={esc.permissoes} /> : <Dashboard profile={profile} />
     case 'integracoes':
       return esc ? <Integracoes permissoes={esc.permissoes} /> : <Dashboard profile={profile} />
     case 'equipe':

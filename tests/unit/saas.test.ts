@@ -204,8 +204,10 @@ describe('Control plane multiescritórios', () => {
     const idSociaA = membrosA.body[0].userId
     expect((await api('PATCH', `/v1/tenant/members/${idSociaA}`, { papel: 'colaborador' }, tB)).status).toBe(404)
     expect((await api('DELETE', `/v1/tenant/members/${idSociaA}`, undefined, tB)).status).toBe(404)
-    const par = await api('POST', '/v1/tenant/pairings', { finalidade: 'google' }, tA)
-    expect((await api('GET', `/v1/tenant/pairings/${par.body.id}`, undefined, tB)).status).toBe(404)
+    const sim = await api('POST', '/v1/tenant/whatsapp/simular', { contato: 'DEMO-A-0001', texto: 'Oi' }, tA)
+    expect(sim.body.conversaId).toBeTruthy()
+    expect((await api('GET', `/v1/tenant/whatsapp/conversas/${sim.body.conversaId}`, undefined, tB)).status).toBe(404)
+    expect((await api('GET', '/v1/tenant/whatsapp/conversas', undefined, tB)).body).toEqual([])
     // A salva chave; B não vê, e enviar tenantId de A no corpo não muda o contexto.
     expect((await api('PUT', '/v1/tenant/integrations/anthropic/key', { apiKey: CHAVE_VALIDA }, tA)).body.chaveFinal).toBe('cdef')
     const intB = await api('GET', '/v1/tenant/integrations', undefined, tB)
@@ -285,35 +287,10 @@ describe('Control plane multiescritórios', () => {
     expect((await api('POST', '/v1/session/tenant', { tenantId: escA }, tC)).status).toBe(404)
   })
 
-  it('QR Code: só o mesmo usuário/escritório aprova, expira em 5 min e é de uso único; sem segredo no QR', async () => {
-    const p = await api('POST', '/v1/tenant/pairings', { finalidade: 'google' }, tA)
-    expect(p.body.url).toMatch(new RegExp(`^${base}/pair/[0-9a-f-]{36}\\?n=[A-Za-z0-9_-]+$`))
-    expect(p.body.url).not.toContain(tA)
-    expect(p.body.alcancavelPorCelular).toBe(false) // 127.0.0.1 não é alcançável pelo celular
-    const pagina = await fetch(p.body.url)
-    expect(pagina.status).toBe(200)
-    expect(await pagina.text()).toContain('Confirmar pareamento')
-    const n = new URL(p.body.url).searchParams.get('n')!
-    const form = (email: string, senha = 'senha longa de teste 123', nonce = n) =>
-      fetch(`${base}/pair/${p.body.id}`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ n: nonce, email, senha }),
-        redirect: 'manual'
-      })
-    expect((await form('socio.a@escritorio-a.test', 'senha longa de teste 123', 'nonce-errado')).status).toBe(410)
-    expect((await form('socio.b@escritorio-b.test')).status).toBe(403) // outro escritório
-    expect((await api('GET', `/v1/tenant/pairings/${p.body.id}`, undefined, tA)).body.estado).toBe('pending')
-    const ok = await form('socio.a@escritorio-a.test')
-    expect(ok.status).toBe(303) // segue para o OAuth do Google (fluxo oficial)
-    expect(ok.headers.get('location')).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/auth\?/)
-    expect((await api('GET', `/v1/tenant/pairings/${p.body.id}`, undefined, tA)).body.estado).toBe('approved')
-    expect((await form('socio.a@escritorio-a.test')).status).toBe(410) // uso único
-    // Expiração.
-    const p2 = await api('POST', '/v1/tenant/pairings', { finalidade: 'google' }, tA)
-    relogio += 6 * 60_000
-    expect((await fetch(p2.body.url)).status).toBe(410)
-    expect((await api('GET', `/v1/tenant/pairings/${p2.body.id}`, undefined, tA)).body.estado).toBe('expired')
+  it('Google não usa QR: o pareamento por QR foi removido (QR é só o oficial da Meta no WhatsApp)', async () => {
+    expect(cp.rotas.some((r) => r.path.includes('pair'))).toBe(false)
+    expect((await api('POST', '/v1/tenant/pairings', { finalidade: 'google' }, tA)).status).toBe(404)
+    expect((await fetch(`${base}/pair/00000000-0000-4000-8000-000000000000?n=x`)).status).toBe(404)
   })
 
   it('Google OAuth: PKCE S256, state de uso único ligado a escritório/usuário, tokens cifrados e revogação', async () => {
