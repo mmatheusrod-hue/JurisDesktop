@@ -10,6 +10,7 @@ import { markInterruptedRuns } from './store/discovery'
 import { getSetting } from './store/core'
 import { initLogger, log } from './services/logger'
 import { redact } from '../shared/redact'
+import { Conta, lerModoConta } from './conta'
 
 const testMode = process.env.JURIS_TEST === '1'
 const devUrl = process.env.VITE_DEV_SERVER_URL
@@ -48,7 +49,9 @@ async function boot() {
   const dataDir = app.getPath('userData')
   initLogger(join(dataDir, 'logs'))
   log('info', `Iniciando Juris Desktop (teste=${testMode})`)
-  ctx = new AppContext(dataDir, testMode)
+  ctx = new AppContext(dataDir, testMode, { bloqueado: lerModoConta(dataDir) === 'escritorio' })
+  const conta = new Conta(ctx)
+  await conta.inicializar()
 
   const integ = integrityCheck(ctx.db)
   if (integ !== 'ok') log('error', `Verificação de integridade do banco: ${integ}`)
@@ -58,7 +61,7 @@ async function boot() {
   // A interface não precisa de nenhuma permissão do navegador (câmera, microfone, geolocalização...).
   session.defaultSession.setPermissionRequestHandler((_wc, _perm, cb) => cb(false))
 
-  registerIpc(ctx, integ)
+  registerIpc(ctx, conta, integ)
   createWindow()
   createTray()
   startScheduler(ctx)
@@ -80,12 +83,15 @@ function safe(fn: () => unknown) {
   }
 }
 
-function registerIpc(ctx: AppContext, integ: string) {
-  const api = createApi(ctx) as Record<string, (...a: any[]) => unknown>
+function registerIpc(ctx: AppContext, conta: Conta, integ: string) {
+  const api = createApi(ctx, conta) as Record<string, (...a: any[]) => unknown>
   ipcMain.handle('juris:call', async (event, method: string, args: unknown[]) => {
     if (!isTrustedSender(event)) return { ok: false, error: { code: 'ORIGEM_NAO_AUTORIZADA', message: 'Origem não autorizada.' } }
     if (typeof method !== 'string' || !Object.prototype.hasOwnProperty.call(api, method))
       return { ok: false, error: { code: 'COMANDO_DESCONHECIDO', message: `Comando desconhecido: ${String(method)}` } }
+    // Modo escritório sem login/escritório validado: só os comandos de conta respondem.
+    if (ctx.bloqueado && !method.startsWith('conta.'))
+      return { ok: false, error: { code: 'NAO_AUTENTICADO', message: 'Entre na conta do escritório para continuar.' } }
     try {
       const data = await api[method](...(Array.isArray(args) ? args : []))
       return { ok: true, data }

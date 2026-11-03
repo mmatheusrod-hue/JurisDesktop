@@ -2,11 +2,20 @@
   "projeto": "Juris Desktop",
   "versao": "0.2.0",
   "branch": "feature/v2-automacao-juridica",
-  "atualizadoEm": "2026-11-02",
+  "atualizadoEm": "2026-11-03",
   "agente": "Claude Code (Opus 5.5)",
-  "fase": "V2 — etapas 0, 1 e 3 concluídas; etapas 4 a 8 em planejamento",
-  "v1Preservada": { "tag": "v0.1.0", "executaveis": "C:/Users/Matheus/Desktop/Projetos/JurisDesktop-releases/v0.1.0", "backupDados": "C:/Users/Matheus/Desktop/Projetos/JurisDesktop-backups" },
-  "rea": { "versao": "6.8.0", "status": "CONCLUIDA_COM_LIMITES", "evidencias": 65, "relatorios": "docs/REA" },
+  "fase": "V2 + SaaS multiescritórios: fases 1–3 (primeira fatia) implementadas e testadas; fases 4–5 planejadas",
+  "v1Preservada": {
+    "tag": "v0.1.0",
+    "executaveis": "C:/Users/Matheus/Desktop/Projetos/JurisDesktop-releases/v0.1.0",
+    "backupDados": "C:/Users/Matheus/Desktop/Projetos/JurisDesktop-backups"
+  },
+  "rea": {
+    "versao": "6.8.0",
+    "status": "CONCLUIDA_COM_LIMITES",
+    "evidencias": 65,
+    "relatorios": "docs/REA"
+  },
   "concluido": [
     "AUDITORIA_V1.md",
     "REA instalado isolado e validado; Jusfy investigada (60 evidências)",
@@ -15,9 +24,11 @@
     "Migração v2 aditiva com backup pré-migração",
     "Build 0.2.0 testado: 56 unitários, 19 E2E no executável",
     "Pendências de conferência de prazos (a694487): 57 unitários, 18 E2E em dev; ainda fora do executável",
-    "Varredura real OAB 411056/SP (DJEN produção, 12 meses): 365/365 dias, 555 comunicações, 118 processos, 15/15 recentes da Jusfy encontrados"
+    "Varredura real OAB 411056/SP (DJEN produção, 12 meses): 365/365 dias, 555 comunicações, 118 processos, 15/15 recentes da Jusfy encontrados",
+    "SaaS fase 1: auditoria (código + Ubuntu, somente leitura) e docs/SAAS_MULTI_TENANT_PLANO.md",
+    "SaaS fases 2–3 (fatia 1): control plane em 127.0.0.1, login/MFA/sessões, escritórios, papéis, integrações cifradas, Google PKCE e QR (simulados), banco por escritório no desktop; 72 unitários e 22 E2E"
   ],
-  "proximaAcao": "Resumo organizado de intimações; importar pasta Serviços do usuário; catálogo de calculadoras próprias; Google Agenda (OAuth do usuário); conector Jusbrasil (chave do usuário)",
+  "proximaAcao": "Decidir com o usuário: QR para WhatsApp (Embedded Signup oficial) vs Google; depois Fase 4 (filas, CRM/leads, agenda, gates humanos, proxy de IA com consumo) e itens da fila (resumo de intimação, importação da pasta Serviços, calculadoras próprias)",
   "ultimoBuild": {
     "data": "2026-11-02",
     "instalador": "dist/JurisDesktop-Setup-0.2.0.exe",
@@ -30,5 +41,12 @@
     "url": "https://github.com/mmatheusrod-hue/JurisDesktop",
     "visibilidade": "privado",
     "comandoPush": "git -c credential.helper= -c \"credential.helper=!'C:/Program Files/GitHub CLI/gh.exe' auth git-credential\" push"
-  }
+  },
+  "pendenciasHumanas": [
+    "Cliente OAuth Google (GOOGLE_CLIENT_ID/SECRET)",
+    "Chaves de API Anthropic/OpenAI/ElevenLabs do escritório para teste real",
+    "SMTP para e-mails reais",
+    "Conta Meta Business + WABA para WhatsApp",
+    "SSH por chave para o Ubuntu (Fase 5)"
+  ]
 }

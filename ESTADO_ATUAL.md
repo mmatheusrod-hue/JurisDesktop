@@ -1,6 +1,6 @@
 # Estado atual — Juris Desktop
 
-_Atualizado em 02/11/2026 (V2 em andamento, versão 0.2.0 gerada e testada)._
+_Atualizado em 03/11/2026 (V2 em andamento + SaaS multiescritórios, primeira fatia; executável 0.2.0 ainda sem estas mudanças)._
 
 ## 1. Versões
 | Versão | Onde | Situação |
@@ -19,11 +19,25 @@ _Atualizado em 02/11/2026 (V2 em andamento, versão 0.2.0 gerada e testada)._
 - **Migração v2 aditiva** com backup automático pré-migração, testada com um banco V1 populado.
 - Endurecimento de interface: estado imediato de caixas de seleção e rótulos acessíveis.
 
+## 2.1 SaaS multiescritórios (primeira fatia — ver docs/SAAS_MULTI_TENANT_PLANO.md)
+- **Control plane** (`src/server`, `npm run control-plane`), escutando só em 127.0.0.1:
+  - cadastro com e-mail verificado (e-mail **simulado**, sem SMTP), login, MFA TOTP, sessões revogáveis e bloqueio por tentativas;
+  - escritórios, papéis conferidos no servidor, convites e auditoria sem segredos.
+- **Integrações por escritório**:
+  - chaves Claude, OpenAI e ElevenLabs cifradas, com teste e revogação;
+  - Google OAuth + PKCE e pareamento por QR, testados apenas com Google **simulado**;
+  - WhatsApp "Aguardando configuração Meta".
+- **Desktop**:
+  - modo escritório opcional, com login → escolher/criar escritório → painel;
+  - banco separado por escritório e token só no processo principal;
+  - novas páginas Integrações e Equipe e segurança.
+  - O modo local da V1 segue intacto.
+
 ## 3. REA (etapa obrigatória)
 REA 6.8.0 instalado de forma isolada (Node portátil, sem scripts de instalação, sem setup global) e validado. Foram 65 evidências reais: 5 no nosso app e 60 na conta Jusfy do usuário. `REA_ANALISE_STATUS=CONCLUIDA_COM_LIMITES` (a fonte de dados do servidor da Jusfy e os iframes não são observáveis). Relatórios em `docs/REA/`.
 
 ## 4. Testes
-Executável 0.2.0: 56 unitários e 19 E2E (inclui DataJud e Banco Central reais). Código atual (`a694487`): 57 unitários e 18 E2E em modo de desenvolvimento (sem os cenários online). Detalhes em `docs/RESULTADOS_TESTES.md`.
+Código atual: **72 unitários** e **22 E2E** (T01–T20 no modo local e T21–T24 no modo escritório). O executável 0.2.0 tem 56 unitários e 19 E2E. Detalhes em `docs/RESULTADOS_TESTES.md`.
 
 ## 5. Não testado / pendente
 - Varredura real pela OAB 411056/SP no DJEN de produção: **executada** em 02/11/2026, com 365/365 dias, 118 processos e 15/15 dos recentes da Jusfy encontrados. A cobertura continua limitada ao DJEN.

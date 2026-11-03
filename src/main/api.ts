@@ -5,6 +5,7 @@ import { join, basename, extname } from 'node:path'
 import { tmpdir } from 'node:os'
 import { createHash } from 'node:crypto'
 import type { AppContext } from './context'
+import type { Conta } from './conta'
 import { AppError, integrityCheck, schemaVersion, get } from './db'
 import * as core from './store/core'
 import * as pz from './store/prazos'
@@ -149,7 +150,7 @@ function profileData(ctx: AppContext) {
   }
 }
 
-export function createApi(ctx: AppContext) {
+export function createApi(ctx: AppContext, conta: Conta) {
   const db = () => ctx.db
 
   return {
@@ -658,13 +659,17 @@ export function createApi(ctx: AppContext) {
     'debug.alertCheckAt': (isoNow: string) => {
       if (!ctx.testMode) throw new AppError('PROIBIDO', 'Disponível apenas em modo de teste.')
       return runAlertCheck(ctx, new Date(isoNow))
-    }
+    },
+
+    // ───────── Modo escritório (SaaS): conta, equipe e integrações — sem token na interface ─────────
+    ...conta.comandos()
   }
 }
 
 export type Api = ReturnType<typeof createApi>
 
 export function runAutoBackup(ctx: AppContext, force = false) {
+  if (ctx.bloqueado) return null
   if (!force && !core.getSetting(ctx.db, 'backup.automatico', true)) return null
   const last = core.getSetting<string | null>(ctx.db, 'backup.ultimoAutomatico', null)
   if (!force && last && Date.now() - Date.parse(last) < 24 * 3600 * 1000) return null

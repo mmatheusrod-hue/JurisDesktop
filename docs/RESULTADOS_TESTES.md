@@ -126,3 +126,42 @@ Limites da comparação:
 - A comparação cobre só os 15 processos recentes que o painel da Jusfy exibe, não a carteira inteira dela.
 - Processos sem nenhuma comunicação no DJEN durante o período não aparecem; a cobertura do DJEN é parcial.
 - Este relatório traz apenas contagens. Números de processo, partes e textos ficam somente no banco local de teste.
+
+## SaaS multiescritórios: primeira fatia (03/11/2026)
+
+| Suite | Resultado |
+|---|---|
+| Checagem de tipos | sem erros |
+| Unitários | **72/72**: os 57 anteriores mais 15 do control plane (`tests/unit/saas.test.ts`) |
+| E2E em modo de desenvolvimento | **22/22**, em duas execuções seguidas: T01–T20 do modo local seguem aprovados, mais T21–T24 do modo escritório |
+
+Testes do control plane: o servidor é real e os provedores são **simulados**.
+- RFC 6238 (TOTP).
+- Cofre por escopo: um segredo cifrado para o escritório A não decifra no B.
+- scrypt e RBAC.
+- **401 em todas as rotas protegidas**, sem token e com token falso.
+- 404 quando B tenta escolher o escritório A ou alterar ou remover membro, pareamento ou convite de A. O `tenantId` enviado no corpo é ignorado.
+- Chave de IA sem texto puro no arquivo do banco e nunca devolvida. O teste de conexão diferencia chave válida e recusada; a revogação desliga o provedor e impede novo uso.
+- Claude e GPT ativos juntos, com "usar ambos" que exige consentimento.
+- Orçamento de R$ 100 com alertas em 50/80/100% e bloqueio, que afetam só o escritório A.
+- Convite, papel assistente barrado (403) e membro removido perdendo o acesso na sessão já aberta.
+- QR: o QR do A não serve para B, expira em 5 min e é de uso único.
+- PKCE S256: `state` de uso único, verificador errado recusado, tokens cifrados e revogação enviada ao Google simulado.
+- Sessão: logout, expiração por inatividade, bloqueio após 5 erros e redefinição de senha encerrando as sessões.
+- MFA obrigatório por escritório.
+- Auditoria sem senha, token ou chave.
+
+| # | Cenário E2E (app Electron real + control plane real em 127.0.0.1) | Resultado |
+|---|---|---|
+| T21 | Modo escritório: `clients.list`, `profile.get`, `processes.list` e `app.info` recusados sem login (`NAO_AUTENTICADO`); cadastro, código do e-mail (caixa simulada) e criação do escritório A pela tela; perfil OAB criado a partir do escritório | ✔ |
+| T22 | Saída bloqueia os dados; B não consegue escolher A (`ESCRITORIO_NAO_ENCONTRADO`); cliente do A não aparece no B; bancos separados em `tenants/<id>/juris.db`; nenhum token em localStorage, sessionStorage, cookies ou no estado da interface | ✔ |
+| T23 | Integrações: chave Claude salva (só os 4 últimos dígitos visíveis) e confirmada no provedor simulado; GPT recusado sem chave; Google indisponível sem cliente OAuth; QR com aviso de 127.0.0.1; WhatsApp "Aguardando configuração Meta"; a revogação desliga o Claude | ✔ |
+| T24 | Reabrir o app retoma a sessão (cofre do Windows); "Trocar escritório" e "Sair" bloqueiam os dados; senha errada recusada | ✔ |
+
+**Não testado com serviços reais:**
+- Google: falta o cliente OAuth do produto.
+- Anthropic, OpenAI e ElevenLabs: faltam as chaves do escritório.
+- E-mail: falta SMTP.
+- WhatsApp Cloud API: faltam a conta Meta e a WABA.
+
+O executável 0.2.0 **não** contém esta fatia e ainda não foi reconstruído.

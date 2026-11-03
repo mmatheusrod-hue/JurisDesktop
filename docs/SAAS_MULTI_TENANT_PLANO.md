@@ -113,8 +113,8 @@ Desktop: **nenhuma migração de esquema**. Entram o arquivo `conta.json` (modo 
 | Fase | Entrega | Estado |
 |---|---|---|
 | 1 | Auditoria, matriz e decisões (este documento) | **concluída** |
-| 2 | Control plane: cadastro, verificação, login, MFA, sessões, escritórios, vínculos, papéis, convites e auditoria; desktop com modo escritório, login, escolha/criação de escritório e banco por escritório; testes entre escritórios | em execução (ver `docs/RESULTADOS_TESTES.md`) |
-| 3 | Painel de Integrações: chaves Claude, OpenAI e ElevenLabs cifradas por escritório, com teste real quando houver chave; Google OAuth PKCE; pareamento QR; WhatsApp oficial (cartão, depende de WABA) | em execução (primeira fatia) |
+| 2 | Control plane: cadastro, verificação, login, MFA, sessões, escritórios, vínculos, papéis, convites e auditoria; desktop com modo escritório, login, escolha/criação de escritório e banco por escritório; testes entre escritórios | **primeira fatia implementada e testada** (seção 7). O e-mail ainda é simulado (sem SMTP) |
+| 3 | Painel de Integrações: chaves Claude, OpenAI e ElevenLabs cifradas por escritório, com teste real quando houver chave; Google OAuth PKCE; pareamento QR; WhatsApp oficial (cartão, depende de WABA) | **primeira fatia implementada**. Testada com provedores e Google **simulados**; falta teste real com chaves e cliente OAuth do usuário |
 | 4 | Filas com idempotência e DLQ, CRM e leads, atendimento, Agenda (free/busy e criação após confirmação), Drive (pastas por escritório e cliente), gates humanos e consumo de IA via servidor | planejada |
 | 5 | Postgres + RLS dedicado no Ubuntu, API HTTPS própria com rate limit, escopos e segredos em cofre, healthchecks e quotas; nunca expor `:8765`; checklist LGPD/DPA, backup/restore | planejada |
 
@@ -125,3 +125,46 @@ Desktop: **nenhuma migração de esquema**. Entram o arquivo `conta.json` (modo 
 - **ElevenLabs, OpenAI e Anthropic**: cada escritório cria a própria chave no console oficial. Os testes de conexão são reais só quando houver chave informada pelo usuário.
 - **SMTP** para e-mails reais (verificação, convite, recuperação): falta um provedor e as credenciais.
 - **SSH por chave** para o Ubuntu: hoje o servidor só é acessível pelo Desktop Commander. O deploy da Fase 5 deve usar chave dedicada, sem senha em prompt.
+
+## 7. Primeira fatia vertical: o que existe agora (03/11/2026)
+
+### Arquivos
+- **Servidor:** `src/server/app.ts` (rotas, autenticação, escritórios, integrações, PKCE, QR e auditoria), `crypto.ts` (scrypt, cofre AES-GCM/HKDF, TOTP), `rbac.ts`, `cp-db.ts` (migração `cp-v1`), `main.ts` (entrada que recusa sair do loopback).
+- **Desktop:** `src/main/conta.ts` (sessão no processo principal, banco por escritório, QR), `src/main/context.ts` (troca de banco), `src/main/index.ts` (bloqueio do IPC), `src/main/api.ts` (comandos `conta.*`, `equipe.*`, `integracoes.*`, `ia.*`, `consumo.*`, `escritorio.*`).
+- **Interface:** `pages/Conta.tsx` (login, cadastro, verificação, recuperação, escolher/criar escritório, convite), `pages/Integracoes.tsx`, `pages/Equipe.tsx` (equipe, papéis, MFA, auditoria), `App.tsx` (portão de conta, escritório ativo sempre visível).
+- **Testes:** `tests/unit/saas.test.ts` (15) e `tests/e2e/run-e2e.mjs` (T21–T24).
+
+### Endpoints do control plane (`/v1`)
+| Acesso | Rotas |
+|---|---|
+| Público | `GET /health` · `POST /auth/register`, `/auth/verify-email`, `/auth/resend-verification`, `/auth/login`, `/auth/password-reset/request`, `/auth/password-reset/confirm` · `GET /oauth/google/callback` · `GET`/`POST /pair/:id` (página do celular) |
+| Conta (sessão) | `POST /auth/logout` · `GET /me` · `POST /me/mfa/setup`, `/me/mfa/enable` · `POST /tenants` · `POST /session/tenant` · `POST /invites/accept` |
+| Escritório ativo (tenant da sessão + permissão) | `GET`/`PATCH /tenant` · `GET /tenant/members`, `PATCH`/`DELETE /tenant/members/:userId` · `GET`/`POST /tenant/invites`, `DELETE /tenant/invites/:id` · `GET /tenant/integrations`, `PUT /tenant/integrations/:provider/key`, `POST /tenant/integrations/:provider/test`, `DELETE /tenant/integrations/:provider`, `POST /tenant/integrations/google/start` · `POST /tenant/pairings`, `GET /tenant/pairings/:id` · `GET`/`PUT /tenant/ai-settings` · `GET /tenant/usage` · `GET /tenant/audit` |
+
+### Status real
+| Item | Status |
+|---|---|
+| Login, cadastro, verificação, recuperação, MFA, sessão, bloqueio | **EXECUTADO/TESTADO** (unitário + E2E). O e-mail é **simulado** (caixa de saída de desenvolvimento) |
+| Escritórios, vínculos, papéis, convites, remoção imediata | **EXECUTADO/TESTADO** |
+| Isolamento entre escritórios (servidor: 401/403/404; desktop: banco por escritório) | **EXECUTADO/TESTADO**: 401 em todas as rotas protegidas, 404 cruzado, 403 por papel |
+| Chaves Claude/OpenAI/ElevenLabs cifradas, teste e revogação | **EXECUTADO/TESTADO com provedores simulados**; teste real pendente de chave do usuário |
+| Google OAuth Authorization Code + PKCE | **IMPLEMENTADO/TESTADO com Google simulado**; real **BLOQUEADO** (falta cliente OAuth no Google Cloud) |
+| Pareamento por QR | **EXECUTADO/TESTADO** no servidor e na tela. Com o servidor em 127.0.0.1 o celular não o alcança (a tela avisa) |
+| WhatsApp Cloud API | **PLANEJADO** (cartão "Aguardando configuração Meta", sem QR falso) |
+| Consumo e orçamento de IA | **IMPLEMENTADO** (registro, alertas 50/80/100% e bloqueio testados); o proxy que registra o uso real é da Fase 4 |
+| Postgres + RLS, HTTPS público, worker 24/7, filas, gates humanos | **PLANEJADO** (Fases 4–5) |
+
+### Como reproduzir
+```
+npm run build
+npm run control-plane        # sobe em http://127.0.0.1:8790 (dados em %APPDATA%\JurisDesktop-ControlPlane)
+npm start                    # no app: "Usar conta de escritório" → Criar conta → código em caixa-saida-dev\emails.jsonl
+npx vitest run tests/unit/saas.test.ts
+node tests/e2e/run-e2e.mjs   # T21–T24 sobem um control plane próprio em porta aleatória
+```
+Para o Google real, defina no servidor `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`, com o redirect `http://127.0.0.1:8790/v1/oauth/google/callback` cadastrado no Google Cloud.
+
+### Suposições registradas
+- O cliente OAuth do Google é **do produto**; cada escritório autoriza a **própria** conta.
+- Até existir o SMTP, o e-mail não sai do servidor. Em `JURIS_CP_AMBIENTE=producao`, o cadastro falha de forma explícita.
+- O modo local da V1 continua disponível. No mesmo computador, quem tem acesso ao Windows também tem acesso ao banco do modo local. O modo escritório não exibe esse banco.

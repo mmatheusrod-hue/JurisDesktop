@@ -16,3 +16,23 @@ Concluído: V1 preservada; REA validado e Jusfy investigada (docs/REA); descober
 | 10 | P2 | Jurisprudência em fontes oficiais com verificação | services | Resultados reais com link oficial | Viabilidade por fonte | E2E online | pendente |
 | 11 | P2 | Endurecer fusíveis do Electron no build de distribuição (achado REA) | electron-builder.yml | `inspect-electron-fuses` mostra fusíveis restritos | Build de teste separado para E2E | REA + E2E | pendente |
 | 12 | Bloqueado | Assistente WhatsApp (Cloud API) + Google Agenda (OAuth) | backend separado | Sandbox oficial testado | Credenciais Meta/Google, hospedagem | Integração | **bloqueado** |
+
+## SaaS multiescritórios (docs/SAAS_MULTI_TENANT_PLANO.md)
+
+| # | Prioridade | Objetivo | Estado |
+|---|---|---|---|
+| S1 | P0 | **Decisão do usuário:** o arquivo `docs/WHATSAPP_QR_MULTI_TENANT_CRITERIOS_TESTE.md` (criado fora desta sessão) pede o QR para o WhatsApp, via Embedded Signup oficial da Meta, mais um simulador DEMO. Hoje o QR está ligado ao Google | aguarda decisão |
+| S2 | P0 | Teste real do Google: cliente OAuth do produto no Google Cloud | bloqueado (credencial) |
+| S3 | P0 | Teste real das chaves Claude, OpenAI e ElevenLabs com chaves do escritório | bloqueado (credencial) |
+| S4 | P1 | SMTP para verificação, convite e recuperação | bloqueado (provedor) |
+| S5 | P1 | Fase 4: proxy de IA no servidor com registro de consumo, filas idempotentes, CRM/leads, Agenda (free/busy), Drive por escritório e gates humanos com identidade validada | planejado |
+| S6 | P1 | Fase 5: Postgres + RLS dedicado no Ubuntu, API HTTPS própria, healthchecks e SSH por chave; nunca expor `:8765` | planejado |
+| S7 | P2 | Reconstruir o executável com a fatia SaaS e testar E2E no .exe | pendente |
+
+## Pedidos do usuário em fila (02/11/2026)
+- Resumo organizado e explicativo das intimações (texto longo → "o que foi decidido / o que fazer / prazos / valores"), por regras e com IA opcional.
+- Importar a pasta `Desktop\Serviços Matheus` (clientes, áreas e processos pelos números CNJ, e modelos próprios), lendo sem alterar a pasta e com revisão antes de cadastrar.
+- Calculadoras próprias equivalentes ao catálogo observado: previdenciária, divórcio/partilha, INSS restituição, progressão de regime, dosimetria, atualização simples e completa, revisional bancária (taxa média do BACEN), superendividamento, RMC/RCC, PASEP, trabalhista, FGTS, pensão e aluguel.
+- REA: registrar os campos e resultados de cada calculadora da Jusfy enquanto a assinatura estiver ativa (especificação funcional, sem copiar conteúdo).
+- Conector Jusbrasil com a chave do usuário (precisa da documentação do produto contratado).
+- **Fora de escopo, por decisão registrada:** copiar em massa o banco de modelos ou as APIs internas da Jusfy.

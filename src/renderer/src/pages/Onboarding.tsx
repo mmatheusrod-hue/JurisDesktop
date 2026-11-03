@@ -5,7 +5,7 @@ import { Field, Logo, ErrorNote } from '../ui'
 import { UFS } from '../../../shared/cnj'
 import type { Profile } from '../../../shared/types'
 
-export function Onboarding({ onDone }: { onDone: (p: Profile) => void }) {
+export function Onboarding({ onDone, escritorio = null }: { onDone: (p: Profile) => void; escritorio?: string | null }) {
   const [oab, setOab] = useState('')
   const [uf, setUf] = useState('')
   const [err, setErr] = useState<string | null>(null)
@@ -52,7 +52,7 @@ export function Onboarding({ onDone }: { onDone: (p: Profile) => void }) {
       <div className="onboard-form">
         <form className="onboard-card" onSubmit={submit} aria-label="Cadastro inicial">
           <div>
-            <h1>Bem-vindo ao Juris Desktop</h1>
+            <h1>{escritorio ? `Configurar ${escritorio}` : 'Bem-vindo ao Juris Desktop'}</h1>
             <p className="muted" style={{ marginTop: 6 }}>
               Informe sua inscrição na OAB para identificar o perfil local. Ela não é uma senha e não dá acesso a dados de terceiros.
             </p>
@@ -73,6 +73,11 @@ export function Onboarding({ onDone }: { onDone: (p: Profile) => void }) {
             Iniciar meu escritório
           </button>
           <p className="small muted">Você poderá completar nome, escritório e cidade depois, em Configurações → Perfil.</p>
+          {!escritorio && (
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => call('conta.definirModo', 'escritorio').catch((e) => setErr(e.message))}>
+              Usar conta de escritório (vários usuários, com login)
+            </button>
+          )}
         </form>
       </div>
     </div>

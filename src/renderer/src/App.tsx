@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   LayoutDashboard, Scale, CalendarClock, ListChecks, CalendarDays, Users, Newspaper, FileText, Calculator, Bot,
-  ShieldCheck, Settings, Bell, Search, AlertTriangle, CheckCheck, X, FolderOpen, Gavel, User, File, Radar
+  ShieldCheck, Settings, Bell, Search, AlertTriangle, CheckCheck, X, FolderOpen, Gavel, User, File, Radar, Plug, UserCog, Building2, LogOut, Repeat
 } from 'lucide-react'
+import { ContaFlow, type ContaEstado } from './pages/Conta'
+import { Integracoes } from './pages/Integracoes'
+import { Equipe } from './pages/Equipe'
 import { Descoberta } from './pages/Descoberta'
 import { call, onEvent, startupInfo } from './api'
 import { Nav, type Route, type PageId, Logo, useToast, Loading, Badge, useNav } from './ui'
@@ -23,6 +26,28 @@ import { Auditoria } from './pages/Auditoria'
 import { Configuracoes } from './pages/Configuracoes'
 
 export function App() {
+  const [conta, setConta] = useState<ContaEstado | undefined>(undefined)
+  const [versao, setVersao] = useState(0)
+  const recarregar = useCallback(() => {
+    call('conta.estado').then(setConta).catch(() => setConta(undefined))
+  }, [])
+  useEffect(() => {
+    recarregar()
+    // Login, troca de escritório ou saída: remonta a área de trabalho do zero para não sobrar estado de outro escritório.
+    return onEvent((ev) => {
+      if (ev.type === 'conta-alterada') {
+        setConta(undefined)
+        setVersao((v) => v + 1)
+        recarregar()
+      }
+    })
+  }, [recarregar])
+  if (!conta) return <Loading />
+  if (conta.modo === 'escritorio' && !conta.escritorioAtivo) return <ContaFlow key={`conta-${versao}`} estado={conta} onChange={recarregar} />
+  return <AreaDeTrabalho key={`area-${versao}`} conta={conta} />
+}
+
+function AreaDeTrabalho({ conta }: { conta: ContaEstado }) {
   const [profile, setProfile] = useState<Profile | null | undefined>(undefined)
   const [integrity, setIntegrity] = useState<string>('ok')
   useEffect(() => {
@@ -30,8 +55,8 @@ export function App() {
     startupInfo().then((s) => setIntegrity(s.integridade)).catch(() => {})
   }, [])
   if (profile === undefined) return <Loading />
-  if (profile === null) return <Onboarding onDone={setProfile} />
-  return <Shell profile={profile} integrity={integrity} onProfile={setProfile} />
+  if (profile === null) return <Onboarding onDone={setProfile} escritorio={conta.escritorioAtivo?.nome ?? null} />
+  return <Shell profile={profile} integrity={integrity} onProfile={setProfile} conta={conta} />
 }
 
 const NAV: { id: PageId; label: string; icon: any; section?: string }[] = [
@@ -50,7 +75,15 @@ const NAV: { id: PageId; label: string; icon: any; section?: string }[] = [
   { id: 'configuracoes', label: 'Configurações', icon: Settings }
 ]
 
-function Shell({ profile, integrity, onProfile }: { profile: Profile; integrity: string; onProfile: (p: Profile) => void }) {
+/** Itens que só existem no modo escritório (conta com login). */
+const NAV_ESCRITORIO: { id: PageId; label: string; icon: any; section?: string }[] = [
+  { id: 'integracoes', label: 'Integrações', icon: Plug, section: 'Escritório e equipe' },
+  { id: 'equipe', label: 'Equipe e segurança', icon: UserCog }
+]
+
+function Shell({ profile, integrity, onProfile, conta }: { profile: Profile; integrity: string; onProfile: (p: Profile) => void; conta: ContaEstado }) {
+  const esc = conta.escritorioAtivo
+  const navItens = esc ? [...NAV, ...NAV_ESCRITORIO] : NAV
   const [route, setRoute] = useState<Route>({ page: 'dashboard' })
   const [refreshKey, setRefreshKey] = useState(0)
   const [drawer, setDrawer] = useState(false)
@@ -96,10 +129,10 @@ function Shell({ profile, integrity, onProfile }: { profile: Profile; integrity:
             <Logo />
             <div>
               <div className="brand-name">Juris Desktop</div>
-              <div className="brand-sub">Gestão jurídica local</div>
+              <div className="brand-sub">{esc ? esc.nome : 'Gestão jurídica local'}</div>
             </div>
           </div>
-          {NAV.map((n) => {
+          {navItens.map((n) => {
             const Icon = n.icon
             const active = route.page === n.id || (route.page === 'processo' && n.id === 'processos') || (route.page === 'cliente' && n.id === 'clientes')
             const c = counts[n.id]
@@ -114,17 +147,33 @@ function Shell({ profile, integrity, onProfile }: { profile: Profile; integrity:
               </div>
             )
           })}
-          <div className="sidebar-footer">
-            Dados salvos somente neste computador.
-            <br />
-            Sem login, sem assinatura.
-          </div>
+          {esc ? (
+            <div className="sidebar-footer" aria-label="Escritório ativo">
+              <div className="row" style={{ gap: 6 }}><Building2 size={14} /> <b>{esc.nome}</b></div>
+              <div>{conta.usuario?.nome} · {esc.papelRotulo}</div>
+              <div className="row" style={{ gap: 10, marginTop: 6 }}>
+                <button className="link" onClick={() => call('conta.trocarEscritorio')}><Repeat size={12} /> Trocar escritório</button>
+                <button className="link" onClick={() => call('conta.sair')}><LogOut size={12} /> Sair</button>
+              </div>
+            </div>
+          ) : (
+            <div className="sidebar-footer">
+              Dados salvos somente neste computador.
+              <br />
+              Sem login, sem assinatura.
+            </div>
+          )}
         </aside>
 
         <div className="main">
           <header className="topbar">
             <GlobalSearch />
             <div className="topbar-right">
+              {esc && (
+                <span className="profile-chip" title="Escritório ativo" aria-label={`Escritório ativo: ${esc.nome}`}>
+                  <Building2 size={15} /> <b>{esc.nome}</b>
+                </span>
+              )}
               <button className="icon-btn" onClick={() => setDrawer((d) => !d)} aria-label={`Alertas: ${unread.length} não lidos`} title="Alertas">
                 <Bell size={18} />
                 {unread.length > 0 && <span className="dot">{unread.length}</span>}
@@ -132,7 +181,7 @@ function Shell({ profile, integrity, onProfile }: { profile: Profile; integrity:
               <button className="profile-chip btn-ghost" style={{ cursor: 'pointer' }} onClick={() => go({ page: 'configuracoes', tab: 'perfil' })} title="Perfil local">
                 <span className="avatar">{profile.nome ? profile.nome.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase() : profile.oab_uf}</span>
                 <span>
-                  {profile.nome ? <b>{profile.nome}</b> : <b>Perfil local</b>} · OAB {profile.oab_numero}/{profile.oab_uf}
+                  {profile.nome ? <b>{profile.nome}</b> : <b>{esc ? 'Perfil do escritório' : 'Perfil local'}</b>} · OAB {profile.oab_numero}/{profile.oab_uf}
                 </span>
               </button>
             </div>
@@ -156,7 +205,7 @@ function Shell({ profile, integrity, onProfile }: { profile: Profile; integrity:
           )}
 
           <main className="content">
-            <Page route={route} profile={profile} onProfile={onProfile} />
+            <Page route={route} profile={profile} onProfile={onProfile} conta={conta} />
           </main>
         </div>
       </div>
@@ -187,8 +236,13 @@ function Shell({ profile, integrity, onProfile }: { profile: Profile; integrity:
   )
 }
 
-function Page({ route, profile, onProfile }: { route: Route; profile: Profile; onProfile: (p: Profile) => void }) {
+function Page({ route, profile, onProfile, conta }: { route: Route; profile: Profile; onProfile: (p: Profile) => void; conta: ContaEstado }) {
+  const esc = conta.escritorioAtivo
   switch (route.page) {
+    case 'integracoes':
+      return esc ? <Integracoes permissoes={esc.permissoes} /> : <Dashboard profile={profile} />
+    case 'equipe':
+      return esc ? <Equipe permissoes={esc.permissoes} mfaAtivo={!!conta.usuario?.mfaAtivo} /> : <Dashboard profile={profile} />
     case 'dashboard':
       return <Dashboard profile={profile} />
     case 'processos':

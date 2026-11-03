@@ -420,8 +420,9 @@ await close()
     if (sug.marcoTipo !== 'disponibilizacao_dje' || sug.dias !== 15) throw new Error('sugestão inesperada ' + JSON.stringify(sug))
     const prazosAntes = (await apiOk('deadlines.list', { status: 'pendente' })).length
     await apiOk('alerts.check')
-    const alertas = await apiOk('alerts.list', { naoLidos: true })
-    if (!alertas.some((a) => a.chave.startsWith('conferencia:'))) throw new Error('alerta de intimações sem análise não gerado')
+    // Um aviso por dia (chave conferencia:<data>); pode já ter sido gerado e lido em passos anteriores do mesmo dia.
+    const alertas = await apiOk('alerts.list', { limit: 500 })
+    if (!alertas.some((a) => a.chave === `conferencia:${today()}`)) throw new Error('alerta de intimações sem análise não gerado')
     await nav('Central de Prazos')
     await page.getByText('Pendências de conferência').waitFor()
     await shot('17-pendencias-conferencia')
@@ -461,6 +462,159 @@ await step('T15', 'Sem internet: funções locais operam e integrações informa
   return `DataJud: "${s.mensagem.slice(0, 70)}…"; DJEN: indisponível; cadastro local ok (#${c.id}); processo marcado "${proc.sync_status}"`
 })
 await close()
+
+// 21–24 ─ Modo escritório (SaaS): control plane real em 127.0.0.1, e-mail e provedor de IA SIMULADOS, dados DEMO
+{
+  const { spawn } = await import('node:child_process')
+  const { createServer } = await import('node:http')
+  const CP_DIR = mkdtempSync(join(tmpdir(), 'juris-cp-e2e-'))
+  const SAAS_DATA = mkdtempSync(join(tmpdir(), 'juris-saas-e2e-'))
+  const CHAVE = 'sk-demo-valida-0123456789abcdef'
+  const provedor = createServer((req, res) => {
+    const ok = req.headers['x-api-key'] === CHAVE || req.headers.authorization === `Bearer ${CHAVE}` || req.headers['xi-api-key'] === CHAVE
+    res.writeHead(ok ? 200 : 401, { 'content-type': 'application/json' })
+    res.end(JSON.stringify(ok ? { data: [{ id: 'modelo-demo' }], voices: [] } : { error: 'invalid' }))
+  })
+  await new Promise((r) => provedor.listen(0, '127.0.0.1', r))
+  const cpProc = spawn(process.execPath, [join(ROOT, 'out', 'server', 'control-plane.js')], {
+    env: { ...process.env, JURIS_CP_DATA_DIR: CP_DIR, JURIS_CP_PORT: '0', JURIS_CP_AMBIENTE: 'teste', JURIS_CP_PROVEDORES_BASE: `http://127.0.0.1:${provedor.address().port}` },
+    stdio: ['ignore', 'pipe', 'pipe']
+  })
+  const cpUrl = await new Promise((resolveUrl, reject) => {
+    let buf = ''
+    const t = setTimeout(() => reject(new Error('control plane não iniciou')), 20000)
+    cpProc.stdout.on('data', (d) => {
+      buf += d
+      const m = /\{"pronto":true,"url":"([^"]+)"/.exec(buf)
+      if (m) {
+        clearTimeout(t)
+        resolveUrl(m[1])
+      }
+    })
+  })
+  const codigo = (email, finalidade = 'verify') => {
+    const f = join(CP_DIR, 'caixa-saida-dev', 'emails.jsonl')
+    const linhas = readFileSync(f, 'utf8').trim().split('\n').map((l) => JSON.parse(l))
+    return linhas.filter((e) => e.para === email && e.finalidade === finalidade).at(-1).codigo
+  }
+  const SENHA = 'frase longa de demonstração 2026'
+  const env = { JURIS_DATA_DIR: SAAS_DATA, JURIS_CONTROL_PLANE_URL: cpUrl }
+  let escA = ''
+
+  await launch([], env)
+  await step('T21', 'Modo escritório: dados bloqueados sem login; cadastro com e-mail verificado; criação do escritório A', async () => {
+    await page.getByRole('button', { name: /Usar conta de escritório/ }).click()
+    await page.getByRole('heading', { name: 'Entrar no escritório' }).waitFor()
+    for (const m of ['clients.list', 'profile.get', 'processes.list', 'app.info']) {
+      const r = await callApi(m, ...(m === 'clients.list' || m === 'processes.list' ? [{}] : []))
+      if (r.ok || r.error.code !== 'NAO_AUTENTICADO') throw new Error(`${m} respondeu sem login: ${JSON.stringify(r)}`)
+    }
+    await shot('18-saas-login')
+    await page.getByRole('button', { name: 'Criar conta' }).click()
+    await page.getByLabel('Nome completo').fill('Ana Demo')
+    await page.getByLabel('E-mail').fill('ana@alfa-demo.test')
+    await page.getByLabel('Senha', { exact: true }).fill(SENHA)
+    await page.getByLabel('Repita a senha').fill(SENHA)
+    await page.getByLabel(/Li e aceito os termos/).check()
+    await page.getByRole('button', { name: 'Criar conta' }).click()
+    await page.getByRole('heading', { name: 'Confirme seu e-mail' }).waitFor()
+    await page.getByLabel('Código de 6 dígitos').fill(codigo('ana@alfa-demo.test'))
+    await page.getByRole('button', { name: 'Confirmar e-mail' }).click()
+    await page.getByRole('heading', { name: /Olá, Ana/ }).waitFor()
+    await page.locator('#e-nome').fill('Escritório Alfa DEMO')
+    await page.locator('#e-oab').fill('999001')
+    await page.locator('form[aria-label="Criar escritório"] select').selectOption('SP')
+    await page.getByLabel(/Aceito os termos de uso/).check()
+    await page.getByLabel(/Li o aviso de privacidade/).check()
+    await page.getByRole('button', { name: 'Criar e entrar' }).click()
+    await page.getByLabel('Escritório ativo: Escritório Alfa DEMO').waitFor({ timeout: 30000 })
+    const est = await apiOk('conta.estado')
+    escA = est.escritorioAtivo.id
+    const perfil = await apiOk('profile.get')
+    if (perfil?.oab_numero !== '999001') throw new Error('perfil do escritório não criado a partir da OAB')
+    await apiOk('clients.create', { tipo: 'PF', nome: 'Cliente DEMO-A Exclusivo' })
+    await shot('19-saas-escritorio-a')
+    return `4 comandos de dados recusados sem login (NAO_AUTENTICADO); conta criada e e-mail confirmado (caixa de saída simulada); escritório A ativo com papel "${est.escritorioAtivo.papelRotulo}"`
+  })
+
+  await step('T22', 'Isolamento: escritório B não vê dados nem escolhe o escritório A; nenhum token na interface', async () => {
+    await page.locator('aside.sidebar').getByRole('button', { name: 'Sair' }).click()
+    await page.getByRole('heading', { name: 'Entrar no escritório' }).waitFor()
+    const bloqueado = await callApi('clients.list', {})
+    if (bloqueado.ok) throw new Error('dados acessíveis depois de sair')
+    await apiOk('conta.cadastrar', { nome: 'Bruno Demo', email: 'bruno@beta-demo.test', senha: SENHA, aceiteTermos: true })
+    await apiOk('conta.verificarEmail', { email: 'bruno@beta-demo.test', codigo: codigo('bruno@beta-demo.test') })
+    await apiOk('conta.entrar', { email: 'bruno@beta-demo.test', senha: SENHA })
+    const tentativa = await callApi('conta.selecionarEscritorio', escA)
+    if (tentativa.ok || tentativa.error.code !== 'ESCRITORIO_NAO_ENCONTRADO') throw new Error('B conseguiu escolher o escritório A: ' + JSON.stringify(tentativa))
+    await apiOk('conta.criarEscritorio', { nome: 'Escritório Beta DEMO', oabNumero: '999002', oabUf: 'RJ', aceiteTermos: true, aceitePrivacidade: true })
+    await page.getByLabel('Escritório ativo: Escritório Beta DEMO').waitFor({ timeout: 30000 })
+    const clientes = await apiOk('clients.list', {})
+    if (clientes.some((c) => c.nome.includes('DEMO-A'))) throw new Error('vazamento: cliente do escritório A visível no B')
+    const est = await apiOk('conta.estado')
+    const visivel = await page.evaluate(() => JSON.stringify({ ls: { ...localStorage }, ss: { ...sessionStorage }, cookie: document.cookie, ponte: Object.keys(window.juris) }))
+    const tudo = visivel + JSON.stringify(est)
+    if (/token/i.test(JSON.stringify(est)) || /[A-Za-z0-9_-]{43}/.test(tudo)) throw new Error('possível token exposto na interface: ' + tudo.slice(0, 200))
+    const dirs = readFileSync(join(SAAS_DATA, 'tenants', escA, 'juris.db')).includes(Buffer.from('Cliente DEMO-A Exclusivo'))
+    const dirB = readFileSync(join(SAAS_DATA, 'tenants', est.escritorioAtivo.id, 'juris.db')).includes(Buffer.from('Cliente DEMO-A Exclusivo'))
+    if (!dirs || dirB) throw new Error('bancos por escritório não estão separados')
+    return `B recebeu ESCRITORIO_NAO_ENCONTRADO ao tentar abrir A; lista de clientes do B sem dados do A; bancos separados em tenants/<id>/juris.db; nenhum token em localStorage/sessionStorage/cookies/estado`
+  })
+
+  await step('T23', 'Integrações do escritório: chave de IA cifrada e testada, revogação, Google sem cliente OAuth e WhatsApp oficial pendente', async () => {
+    await nav('Integrações')
+    await page.getByRole('heading', { name: 'Integrações' }).waitFor()
+    await page.getByText('Aguardando configuração Meta').waitFor()
+    await page.locator('#k-anthropic').fill(CHAVE)
+    await page.locator('#k-anthropic').locator('xpath=ancestor::form').getByRole('button', { name: 'Salvar chave' }).click()
+    await page.getByText(/terminada em/).first().waitFor()
+    const card = page.locator('.card', { has: page.locator('#k-anthropic') })
+    await card.getByRole('button', { name: 'Testar conexão' }).click()
+    await card.getByText(/Conexão confirmada/).waitFor()
+    const lista = await apiOk('integracoes.listar')
+    if (JSON.stringify(lista).includes(CHAVE)) throw new Error('a chave voltou para a interface')
+    if (lista.googleConfigurado) throw new Error('Google aparece configurado sem cliente OAuth')
+    if (!(await page.getByRole('button', { name: 'Conectar Google Agenda' }).isDisabled())) throw new Error('botão Google habilitado sem configuração')
+    await page.getByRole('button', { name: 'Conectar pelo celular' }).click()
+    await page.getByRole('img', { name: /QR Code de pareamento/ }).waitFor()
+    await page.getByText(/servidor está em 127\.0\.0\.1/).waitFor()
+    const ia = await apiOk('ia.salvarEscritorio', { claudeAtivo: true, orcamentoMensalBRL: 100 })
+    if (!ia.claudeAtivo || ia.modoDemonstracao) throw new Error('Claude não ativou com chave conectada')
+    const semGpt = await callApi('ia.salvarEscritorio', { openaiAtivo: true })
+    if (semGpt.ok) throw new Error('GPT ativado sem chave')
+    await shot('20-saas-integracoes')
+    await card.getByRole('button', { name: 'Revogar' }).click()
+    await card.getByText('Revogado').waitFor()
+    const pos = await callApi('integracoes.testar', 'anthropic')
+    if (pos.ok || pos.error.code !== 'NAO_CONECTADO') throw new Error('chave revogada continuou utilizável')
+    if ((await apiOk('ia.escritorio')).claudeAtivo) throw new Error('Claude seguiu ativo após revogar')
+    return 'chave salva (só os 4 últimos dígitos visíveis) e confirmada no provedor simulado; GPT recusado sem chave; QR de pareamento exibido com aviso de 127.0.0.1; revogação desligou o Claude e bloqueou novo uso'
+  })
+  await close()
+
+  await launch([], env)
+  await step('T24', 'Sessão: reabrir o app retoma o escritório; trocar escritório e sair voltam a bloquear os dados', async () => {
+    await page.getByLabel('Escritório ativo: Escritório Beta DEMO').waitFor({ timeout: 30000 })
+    await page.locator('aside.sidebar').getByRole('button', { name: 'Trocar escritório' }).click()
+    await page.getByRole('heading', { name: /Olá, Bruno/ }).waitFor()
+    if ((await callApi('clients.list', {})).ok) throw new Error('dados acessíveis sem escritório escolhido')
+    await page.getByRole('button', { name: 'Sair' }).click()
+    await page.getByRole('heading', { name: 'Entrar no escritório' }).waitFor()
+    await page.getByLabel('E-mail').fill('bruno@beta-demo.test')
+    await page.getByLabel('Senha', { exact: true }).fill('senha errada qualquer')
+    await page.getByRole('button', { name: 'Entrar' }).click()
+    await page.getByText('E-mail ou senha incorretos.').waitFor()
+    await shot('21-saas-login-erro')
+    return 'sessão retomada com o cofre do Windows ao reabrir; "Trocar escritório" e "Sair" bloqueiam os dados; senha errada recusada'
+  })
+  await close()
+  cpProc.kill()
+  provedor.close()
+  try {
+    rmSync(SAAS_DATA, { recursive: true, force: true })
+    rmSync(CP_DIR, { recursive: true, force: true })
+  } catch {}
+}
 
 // 16 ─ Integrações reais (opcional)
 if (ONLINE) {
