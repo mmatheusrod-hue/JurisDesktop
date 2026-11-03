@@ -1,142 +1,198 @@
 {
-  "quando": "2026-11-03T00:59:38.517Z",
+  "quando": "2026-11-03T15:43:48.155Z",
   "alvo": "C:\\Users\\Matheus\\Desktop\\Projetos\\JurisDesktop\\dist\\win-unpacked\\JurisDesktop.exe",
-  "online": true,
-  "total": 19,
-  "aprovados": 19,
+  "online": false,
+  "total": 27,
+  "aprovados": 27,
   "resultados": [
     {
       "id": "T01",
       "nome": "Primeira execução exibe apenas OAB e UF e abre o painel",
       "ok": true,
-      "ms": 1469,
+      "ms": 1426,
       "detalhe": "sem login/senha; validação de campo obrigatório; painel com estado vazio"
     },
     {
       "id": "T02",
       "nome": "Reabertura vai direto ao painel com o perfil salvo",
       "ok": true,
-      "ms": 98,
+      "ms": 144,
       "detalhe": "perfil persistido no SQLite local"
     },
     {
       "id": "T03",
       "nome": "Cadastro, validação e edição de cliente",
       "ok": true,
-      "ms": 919,
+      "ms": 948,
       "detalhe": "CPF inválido rejeitado; cliente criado e editado"
     },
     {
       "id": "T04",
       "nome": "Cadastro de processo por número CNJ e consulta",
       "ok": true,
-      "ms": 747,
+      "ms": 763,
       "detalhe": "0001234-03.2026.8.26.0100 → TJSP; dígito inválido rejeitado; duplicidade bloqueada"
     },
     {
       "id": "T05",
       "nome": "Movimentação manual e sugestão de prazo (Central Inteligente)",
       "ok": true,
-      "ms": 748,
+      "ms": 826,
       "detalhe": "sugestões: apelação e embargos; movimentação marcada como analisada"
     },
     {
       "id": "T06",
       "nome": "Prazo judicial com cálculo sugerido, confirmação e histórico",
       "ok": true,
-      "ms": 5992,
+      "ms": 5829,
       "detalhe": "vencimento sugerido 2026-11-25 (15 dias úteis); duplicidade bloqueada; confirmação com fonte e histórico"
     },
     {
       "id": "T07",
       "nome": "Alertas: prazo vencendo hoje gera alerta crítico persistente e notificação",
       "ok": true,
-      "ms": 1028,
+      "ms": 1283,
       "detalhe": "notificação do Windows emitida (2); sem duplicidade; D+1 gerou 1 alerta(s) de vencido; faixa some após ciência"
     },
     {
       "id": "T08",
       "nome": "Cumprimento exige evidência",
       "ok": true,
-      "ms": 230,
+      "ms": 223,
       "detalhe": "cumprimento registrado com evidência"
     },
     {
       "id": "T09",
       "nome": "Tarefas: criação, edição e conclusão (separadas dos prazos)",
       "ok": true,
-      "ms": 419,
+      "ms": 469,
       "detalhe": "tarefa criada, editada e concluída; não aparece entre prazos"
     },
     {
       "id": "T10",
       "nome": "Agenda: compromisso, visão mensal e exportação .ics",
       "ok": true,
-      "ms": 720,
+      "ms": 1137,
       "detalhe": "4 itens exportados para .ics"
     },
     {
       "id": "T11",
       "nome": "Documentos: importação, geração por modelo (PDF e DOCX)",
       "ok": true,
-      "ms": 750,
+      "ms": 924,
       "detalhe": "1 importado; PDF 35872 B e DOCX 10447 B gerados e salvos"
     },
     {
       "id": "T12",
       "nome": "Calculadora com índices informados (sem internet) e memória",
       "ok": true,
-      "ms": 700,
+      "ms": 620,
       "detalhe": "R$ 1.000,00 → R$ 1.025,05; recusa calcular sem índice"
     },
     {
       "id": "T13",
       "nome": "Auditoria da rotina gera pendências priorizadas e PDF",
       "ok": true,
-      "ms": 598,
+      "ms": 667,
       "detalhe": "1 pendência(s): {\"critica\":0,\"alta\":1,\"media\":0,\"baixa\":0}"
     },
     {
       "id": "T14",
       "nome": "Backup íntegro e restauração",
       "ok": true,
-      "ms": 46,
-      "detalhe": "backup 262144 B verificado; arquivo falso rejeitado; restauração devolveu o estado anterior"
+      "ms": 69,
+      "detalhe": "backup 266240 B verificado; arquivo falso rejeitado; restauração devolveu o estado anterior"
     },
     {
       "id": "T18",
       "nome": "Monitoramento diário do DJEN: ativação, novas publicações, vínculo ao processo e alerta",
       "ok": true,
-      "ms": 2144,
+      "ms": 3129,
       "detalhe": "2 consulta(s) ao DJEN simulado; 2 novas (1 de outra OAB descartada); movimentação relevante no processo; alerta + notificação; sem duplicidade"
     },
     {
       "id": "T19",
       "nome": "Descoberta pela OAB: varredura de 30 dias, deduplicação, revisão e importação",
       "ok": true,
-      "ms": 1537,
+      "ms": 1336,
       "detalhe": "30 dias consultados (1 req/dia, OAB do perfil); 2 processos distintos (1 novo, 1 já cadastrado); importado com 1 movimentação(ões) de origem DJEN"
+    },
+    {
+      "id": "T20",
+      "nome": "Pendências de conferência: intimação do DJEN vira prazo sugerido só após revisão humana",
+      "ok": true,
+      "ms": 5297,
+      "detalhe": "2 pendência(s); sugestão Manifestação 15 dias úteis a partir da disponibilização → 2026-11-26; alerta diário de conferência; prazo só criado após revisão (não confirmado)"
+    },
+    {
+      "id": "T27",
+      "nome": "Resumo organizado da intimação: \"em resumo\", \"o que fazer\", prazos com vencimento sugerido e texto integral legível",
+      "ok": true,
+      "ms": 1583,
+      "detalhe": "decisão longa → 4 pontos \"em resumo\", prazo de 10 dias com vencimento sugerido 2026-11-18 e prazo de 15 dias marcado como \"ainda não começou\"; 3 quesitos; assinatura; na tela, intimação do DJEN com prazo, destinatário, vencimento e criação de prazo pré-preenchida; texto longo colado resumido pela tela"
     },
     {
       "id": "T15",
       "nome": "Sem internet: funções locais operam e integrações informam indisponibilidade",
       "ok": true,
-      "ms": 255,
+      "ms": 222,
       "detalhe": "DataJud: \"Sem acesso à API DataJud: Falha de rede: net::ERR_PROXY_CONNECTION_FAI…\"; DJEN: indisponível; cadastro local ok (#2); processo marcado \"indisponivel\""
     },
     {
-      "id": "T16",
-      "nome": "Consulta real à API Pública DataJud (processo público TRF1)",
+      "id": "T28",
+      "nome": "Importar pasta do escritório: análise somente leitura, revisão (nome preenchido, MPF fora) e cadastro sem duplicar",
       "ok": true,
-      "ms": 29039,
-      "detalhe": "Apelação Cível — 75 movimentações importadas; Consulta concluída — fonte: CNJ / DataJud (graus: G2, G1)."
+      "ms": 1442,
+      "detalhe": "3 clientes cadastrados (um com nome preenchido na revisão), 2 processos do cliente, precedente citado e pasta do MPF fora; pasta do cliente vinculada; origem intacta"
     },
     {
-      "id": "T17",
-      "nome": "Consulta real de índices no Banco Central (SGS)",
+      "id": "T29",
+      "nome": "Colar lista de processos (PJe, e-SAJ, PJe-JT): leitura, revisão do cliente, audiência na agenda e sem duplicar",
       "ok": true,
-      "ms": 292,
-      "detalhe": "6 meses de IPCA — BCB/SGS série 433 (IPCA)"
+      "ms": 741,
+      "detalhe": "3 processos de 3 formatos cadastrados; cliente sugerido pela parte e preenchido na revisão; parte contrária e audiência na agenda; colar de novo não duplica"
+    },
+    {
+      "id": "T21",
+      "nome": "Modo escritório: dados bloqueados sem login; cadastro com e-mail verificado; criação do escritório A",
+      "ok": true,
+      "ms": 1873,
+      "detalhe": "4 comandos de dados recusados sem login (NAO_AUTENTICADO); conta criada e e-mail confirmado (caixa de saída simulada); escritório A ativo com papel \"Sócio(a) / administrador(a)\""
+    },
+    {
+      "id": "T22",
+      "nome": "Isolamento: escritório B não vê dados nem escolhe o escritório A; nenhum token na interface",
+      "ok": true,
+      "ms": 242,
+      "detalhe": "B recebeu ESCRITORIO_NAO_ENCONTRADO ao tentar abrir A; lista de clientes do B sem dados do A; bancos separados em tenants/<id>/juris.db; nenhum token em localStorage/sessionStorage/cookies/estado"
+    },
+    {
+      "id": "T23",
+      "nome": "Integrações do escritório: chave de IA cifrada e testada, revogação, Google sem cliente OAuth e WhatsApp oficial pendente",
+      "ok": true,
+      "ms": 857,
+      "detalhe": "chave salva (só os 4 últimos dígitos visíveis) e confirmada no provedor simulado; GPT recusado sem chave; Google sem QR (só OAuth); revogação desligou o Claude e bloqueou novo uso"
+    },
+    {
+      "id": "T25",
+      "nome": "WhatsApp (casos 1, 2, 6 e 7): \"Não conectado\" → \"Aguardando configuração Meta\" sem QR; simulador DEMO com consentimento, HUMANO, SAIR e sem duplicar",
+      "ok": true,
+      "ms": 1350,
+      "detalhe": "aguardando configuração Meta com instruções e sem QR; aviso de automação + consentimento antes da triagem; lead Previdenciário (DEMO) criado; ID repetido não duplicou; HUMANO pausa; SAIR bloqueia automação e resposta humana; número real recusado no simulador"
+    },
+    {
+      "id": "T26",
+      "nome": "Funil (caso 8) com decisões humanas e checklist; isolamento do WhatsApp e dos leads entre escritórios (caso 5)",
+      "ok": true,
+      "ms": 1139,
+      "detalhe": "agendamento marcado como SIMULADO; contratação, conferência, aprovação e protocolo registrados como decisões humanas do sócio; checklist incompleto bloqueou a conferência; A não vê nem abre conversa/lead do B (404) e o estado do WhatsApp é separado"
+    },
+    {
+      "id": "T24",
+      "nome": "Sessão: reabrir o app retoma o escritório; trocar escritório e sair voltam a bloquear os dados",
+      "ok": true,
+      "ms": 1072,
+      "detalhe": "sessão retomada com o cofre do Windows ao reabrir; \"Trocar escritório\" e \"Sair\" bloqueiam os dados; senha errada recusada"
     }
   ]
 }

@@ -300,3 +300,22 @@ Lê listas copiadas da tela pelo próprio advogado: painel do PJe (TRF), consult
   - automática da migração: `backups\pre-migracao-v1-para-v3-*.jdbackup`.
 - **Compatibilidade:** a versão 1 instalada (0.1.0) abriu uma **cópia** do banco já migrado e mostrou 70 processos e 33 clientes.
 - **Arquivos temporários** com os dados foram apagados.
+
+# V2 — versão 0.3.0 (03/11/2026, branch `feature/v2-automacao-juridica`)
+
+Executáveis reconstruídos com tudo o que está no código: pendências de conferência, SaaS multiescritórios, WhatsApp oficial, resumo da intimação, importar pasta e colar lista. A versão foi elevada de 0.2.0 para 0.3.0, e os arquivos da 0.2.0 continuam em `dist/`.
+
+| Verificação | Resultado |
+|---|---|
+| `npm run typecheck` | sem erros |
+| Unitários | **101/101** |
+| `npm run dist` (instalador NSIS e portátil) | sem avisos nem erros; sem certificado de assinatura (o Windows pode exibir o SmartScreen) |
+| E2E no executável `dist/win-unpacked/JurisDesktop.exe` 0.3.0, com dados fictícios em pasta isolada | **27/27** (T01–T15, T18–T20, T27–T29 no modo local; T21–T26 no modo escritório) |
+| Executável 0.3.0 sobre uma **cópia** do banco real do usuário | versão 0.3.0, esquema v3 sem migração, 70 processos e 33 clientes, `integrity_check = ok`; painel e menu "Importar pasta" exibidos; cópia apagada em seguida |
+
+| Arquivo | SHA-256 |
+|---|---|
+| `dist/JurisDesktop-Setup-0.3.0.exe` | `75efd4b4efade8f18944f2cc395af4411a09de66eebf8753c0b57c17298b4954` |
+| `dist/JurisDesktop-Portable-0.3.0.exe` | `549aa0feca685330384427461bb335fa75d21fb0ffbe4a31901192dc335cf055` |
+
+**Não executado:** instalação do 0.3.0 sobre a V1 instalada. O instalador usa o mesmo `appId` da V1, por isso **substitui** a V1 instalada quando é executado. A decisão de instalar fica com o usuário. Os dados não são apagados (`deleteAppDataOnUninstall: false`), e o banco do usuário já está no esquema v3 com backups. A versão portátil roda sem instalar e usa os mesmos dados.

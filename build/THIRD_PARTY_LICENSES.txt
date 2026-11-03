@@ -1,5 +1,5 @@
 Juris Desktop — avisos de licença de componentes de terceiros embutidos no aplicativo.
-Gerado automaticamente em 2026-11-03T00:54:27.517Z por scripts/licenses.mjs.
+Gerado automaticamente em 2026-11-03T15:38:34.534Z por scripts/licenses.mjs.
 O Electron/Chromium acompanha seus próprios arquivos LICENSE e LICENSES.chromium.html na pasta de instalação.
 
 ==============================================================================
@@ -659,6 +659,11 @@ FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
 COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+==============================================================================
+qrcode-generator@2.0.4 — MIT
+==============================================================================
+(arquivo de licença não incluído no pacote; licença declarada: MIT)
 
 ==============================================================================
 react@19.3.1 — MIT

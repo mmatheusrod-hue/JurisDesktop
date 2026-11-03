@@ -1,12 +1,12 @@
 # Próximas tarefas (V2)
 
-Concluído: V1 preservada; REA validado e Jusfy investigada (docs/REA); descoberta por OAB; monitor DJEN; build 0.2.0 testado.
+Concluído: V1 preservada; REA validado e Jusfy investigada (docs/REA); descoberta por OAB; monitor DJEN; build 0.2.0 testado; build 0.3.0 com tudo testado (27/27 E2E no .exe).
 
 | # | Prioridade | Objetivo | Arquivos | Critério de conclusão | Dependências | Testes | Estado |
 |---|---|---|---|---|---|---|---|
 | 1 | P0 | Varredura real pela OAB do usuário (DJEN de produção) e validação dos números encontrados | — | Usuário autoriza e confere a lista contra a Jusfy | Decisão do usuário | Execução real registrada | **concluído**: 365/365 dias, 118 processos, 15/15 recentes da Jusfy encontrados (docs/RESULTADOS_TESTES.md) |
 | 2 | P0 | Várias OABs por perfil | store/core, Descoberta, Configurações | Cada OAB varrida e monitorada | — | unit + E2E | pendente |
-| 3 | P0 | Pendência de conferência automática de prazos a partir de publicações e movimentações relevantes | store/conferencia, scheduler, Prazos | Pendência criada com fundamento e confiança; nunca vira prazo sem confirmação | — | unit + E2E (T20) | **concluído** no código (`a694487`); falta reconstruir o executável |
+| 3 | P0 | Pendência de conferência automática de prazos a partir de publicações e movimentações relevantes | store/conferencia, scheduler, Prazos | Pendência criada com fundamento e confiança; nunca vira prazo sem confirmação | — | unit + E2E (T20) | **concluído** (`a694487`), incluído no executável 0.3.0 |
 | 4 | P1 | Adicionar vários CNJs de uma vez | Processos | Colar lista e cadastrar com validação | — | E2E | **concluído** em 03/11/2026 (PJe, e-SAJ, eproc, PJe-JT; 70 processos reais cadastrados) |
 | 5 | P1 | Motor de prazos CPP/CLT/JEC/JEF e calendários por tribunal | shared/prazos | Regras parametrizadas com testes por rito | Fontes normativas | unit | pendente |
 | 6 | P1 | Catálogo de calculadoras (trabalhista, penal/LEP, aluguel, Price/SAC) com histórico | shared/calculos, Calculadoras | Valores conhecidos em testes | — | unit + E2E | pendente |
@@ -28,7 +28,7 @@ Concluído: V1 preservada; REA validado e Jusfy investigada (docs/REA); descober
 | S5 | P1 | Fase 4: proxy de IA no servidor com registro de consumo, filas idempotentes, CRM/leads, Agenda (free/busy), Drive por escritório e gates humanos com identidade validada | planejado |
 | S6 | P1 | Fase 5: Postgres + RLS dedicado no Ubuntu, API HTTPS própria, healthchecks e SSH por chave; nunca expor `:8765` | planejado |
 | S8 | P0 | Teste real do WhatsApp: app Meta (App ID, Configuration ID, segredo, token do webhook), WABA e HTTPS público com o domínio cadastrado na Meta | bloqueado (credencial + Fase 5) |
-| S7 | P2 | Reconstruir o executável com a fatia SaaS e testar E2E no .exe | pendente |
+| S7 | P2 | Reconstruir o executável com a fatia SaaS e testar E2E no .exe | **concluído** em 03/11/2026 (0.3.0, 27/27) |
 
 ## Pedidos do usuário em fila (02/11/2026)
 - ~~Resumo organizado e explicativo das intimações~~ — **concluído** em 03/11/2026 (regras + IA opcional; 89 unitários, 25 E2E).
@@ -42,3 +42,4 @@ Concluído: V1 preservada; REA validado e Jusfy investigada (docs/REA); descober
 - Vincular cliente aos 26 processos sem cliente: 25 do e-SAJ (a lista não traz partes) e 1 com duas empresas.
 - Conferir os clientes sugeridos onde o escritório pode estar no polo passivo; hoje só a ação penal do MPF está nesse polo.
 - Revisar e importar a pasta "Serviços Matheus" na tela "Importar pasta". Ela reaproveita os clientes de mesmo nome, sem duplicar.
+- Decidir quando instalar o 0.3.0 (substitui a V1 instalada; os dados e backups ficam). A versão portátil 0.3.0 pode ser usada antes.

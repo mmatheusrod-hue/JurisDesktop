@@ -1,7 +1,7 @@
 {
   "name": "juris-desktop",
   "productName": "Juris Desktop",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Gestão jurídica local para escritórios de advocacia (Windows). Sem login, dados locais.",
   "main": "out/main/index.js",
   "author": "Juris Desktop",

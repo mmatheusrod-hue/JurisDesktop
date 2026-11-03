@@ -1,6 +1,6 @@
 {
   "projeto": "Juris Desktop",
-  "versao": "0.2.0",
+  "versao": "0.3.0",
   "branch": "feature/v2-automacao-juridica",
   "atualizadoEm": "2026-11-03",
   "agente": "Claude Code (Opus 5.5)",
@@ -30,16 +30,20 @@
     "WhatsApp oficial por escritório (Embedded Signup, webhook assinado, fila/DLQ), atendimento com consentimento, simulador DEMO e funil com gates humanos; QR do Google removido; 82 unitários e 24 E2E",
     "Resumo organizado das intimações por regras (prazos, quem age, se já começou, vencimento sugerido, valores, datas, quesitos, assinatura, fundamentos, texto em parágrafos) + \"Resumir texto colado\" + IA opcional; 89 unitários e 25 E2E",
     "Importar pasta do escritório (somente leitura, revisão, sem duplicar; leitores PDF/DOCX/XLSX próprios; migração v3 aditiva); 94 unitários e 26 E2E; análise de teste da pasta real em 16 s",
-    "Colar lista de processos (PJe, e-SAJ, eproc, PJe-JT) com revisão e sem duplicar; 101 unitários e 27 E2E; 70 processos reais do usuário cadastrados no app instalado (33 clientes, 3 audiências), com backup antes"
+    "Colar lista de processos (PJe, e-SAJ, eproc, PJe-JT) com revisão e sem duplicar; 101 unitários e 27 E2E; 70 processos reais do usuário cadastrados no app instalado (33 clientes, 3 audiências), com backup antes",
+    "Executável 0.3.0 gerado com todas as mudanças da V2 e testado (27/27 E2E no .exe); não instalado, porque o instalador substitui a V1"
   ],
   "proximaAcao": "Usuário: vincular clientes dos 26 processos sem cliente e revisar/importar a pasta Serviços; depois calculadoras próprias, REA das calculadoras Jusfy e Fase 4 do SaaS",
   "ultimoBuild": {
-    "data": "2026-11-02",
-    "instalador": "dist/JurisDesktop-Setup-0.2.0.exe",
-    "sha256Instalador": "934daa95d41372969bdef81d3fc9c81dfe13ba4a16de19fb7dd5832f1bf74cc0",
-    "portatil": "dist/JurisDesktop-Portable-0.2.0.exe",
-    "sha256Portatil": "4c606f95758a1e346a1de4609bc257de64bd027a92f03c24fb9fea02a975a2ce",
-    "assinado": false
+    "versao": "0.3.0",
+    "data": "2026-11-03",
+    "instalador": "dist/JurisDesktop-Setup-0.3.0.exe",
+    "sha256Instalador": "75efd4b4efade8f18944f2cc395af4411a09de66eebf8753c0b57c17298b4954",
+    "portatil": "dist/JurisDesktop-Portable-0.3.0.exe",
+    "sha256Portatil": "549aa0feca685330384427461bb335fa75d21fb0ffbe4a31901192dc335cf055",
+    "assinado": false,
+    "instalado": false,
+    "testes": "101 unitários; 27/27 E2E no executável; abre a cópia do banco real (esquema v3, 70 processos, 33 clientes)"
   },
   "remotoGit": {
     "url": "https://github.com/mmatheusrod-hue/JurisDesktop",

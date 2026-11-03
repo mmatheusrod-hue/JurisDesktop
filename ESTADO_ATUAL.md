@@ -1,12 +1,13 @@
 # Estado atual — Juris Desktop
 
-_Atualizado em 03/11/2026 (V2 em andamento + SaaS multiescritórios, primeira fatia; executável 0.2.0 ainda sem estas mudanças)._
+_Atualizado em 03/11/2026 (V2 em andamento + SaaS multiescritórios; executável 0.3.0 com todas as mudanças até aqui)._
 
 ## 1. Versões
 | Versão | Onde | Situação |
 |---|---|---|
 | V1 0.1.0 | tag `v0.1.0`; executáveis em `C:\Users\Matheus\Desktop\Projetos\JurisDesktop-releases\v0.1.0\`; instalada no PC | Preservada, sem alterações |
-| V2 0.2.0 | branch `feature/v2-automacao-juridica`; `dist/JurisDesktop-Setup-0.2.0.exe` e `dist/JurisDesktop-Portable-0.2.0.exe` | Testada (19/19 E2E no executável); **não instalada** sobre a V1 |
+| V2 0.2.0 | branch `feature/v2-automacao-juridica`; `dist/JurisDesktop-Setup-0.2.0.exe` e `dist/JurisDesktop-Portable-0.2.0.exe` | Testada (19/19 E2E no executável); **não instalada** sobre a V1; superada pela 0.3.0 |
+| V2 0.3.0 | branch `feature/v2-automacao-juridica`; `dist/JurisDesktop-Setup-0.3.0.exe` e `dist/JurisDesktop-Portable-0.3.0.exe` | Testada (27/27 E2E no executável; abre a cópia do banco real com 70 processos); **não instalada**: o instalador substitui a V1, e a decisão é do usuário |
 
 ## 2. Implementado e testado na V2
 - **Descoberta de processos pela OAB:**
@@ -59,11 +60,11 @@ _Atualizado em 03/11/2026 (V2 em andamento + SaaS multiescritórios, primeira fa
 REA 6.8.0 instalado de forma isolada (Node portátil, sem scripts de instalação, sem setup global) e validado. Foram 65 evidências reais: 5 no nosso app e 60 na conta Jusfy do usuário. `REA_ANALISE_STATUS=CONCLUIDA_COM_LIMITES` (a fonte de dados do servidor da Jusfy e os iframes não são observáveis). Relatórios em `docs/REA/`.
 
 ## 4. Testes
-Código atual: **101 unitários** e **27 E2E** (T01–T20 no modo local; T21–T26 no modo escritório, incluindo WhatsApp e funil). O executável 0.2.0 tem 56 unitários e 19 E2E. Detalhes em `docs/RESULTADOS_TESTES.md`.
+Código atual: **101 unitários** e **27 E2E** (T01–T20 no modo local; T21–T26 no modo escritório, incluindo WhatsApp e funil). O executável 0.3.0 passou nos mesmos 101 unitários e 27 E2E (0.2.0: 56 e 19). Detalhes em `docs/RESULTADOS_TESTES.md`.
 
 ## 5. Não testado / pendente
 - Varredura real pela OAB 411056/SP no DJEN de produção: **executada** em 02/11/2026, com 365/365 dias, 118 processos e 15/15 dos recentes da Jusfy encontrados. A cobertura continua limitada ao DJEN.
-- Instalação do 0.2.0 sobre a V1 instalada; executável ainda sem as pendências de conferência.
+- Instalação do 0.3.0 sobre a V1 instalada (substitui a V1; os dados ficam). Até lá, a versão portátil 0.3.0 roda sem instalar.
 - Itens planejados da V2: ver `PROXIMAS_TAREFAS.md` e `docs/REA/COMPARATIVO_JUSFY_JURISDESKTOP.md`.
 
 ## 6. Ferramentas locais (fora do Git)
