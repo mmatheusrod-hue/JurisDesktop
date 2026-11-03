@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { RefreshCw, Newspaper, Info, Lightbulb, Link2, X, Check, BellRing } from 'lucide-react'
+import { RefreshCw, Newspaper, Info, Lightbulb, Link2, X, Check, BellRing, Sparkles, ClipboardPaste } from 'lucide-react'
 import { call } from '../api'
 import { Card, Empty, Loading, PageHeader, useNav, Badge, useToast, Modal, Field } from '../ui'
 import { useAsync, todayLocal, addDays, formatBR, formatCnj, fmtDateTime, useDebounced } from '../lib'
 import type { Profile, Publication } from '../../../shared/types'
 import { DeadlineForm, ProcessSelect, type DeadlinePrefill } from '../forms'
+import { ResumoIntimacaoView, ExplicacaoIA, type PrazoResumo } from './ResumoIntimacao'
 
 export function Publicacoes({ profile }: { profile: Profile }) {
   const { refreshKey, refresh, go } = useNav()
@@ -19,6 +20,7 @@ export function Publicacoes({ profile }: { profile: Profile }) {
   const [prefill, setPrefill] = useState<DeadlinePrefill | null>(null)
   const [linkFor, setLinkFor] = useState<Publication | null>(null)
   const [linkPid, setLinkPid] = useState<number | null>(null)
+  const [colar, setColar] = useState(false)
   const { data, loading, reload } = useAsync<Publication[]>(() => call('publications.list', { status: status || undefined, q: dq || undefined }), [status, dq, refreshKey])
   const { data: last, reload: reloadLast } = useAsync<any>(() => call('publications.lastSync'), [refreshKey])
   const { data: mon, reload: reloadMon, setData: setMon } = useAsync(() => call('publications.monitorStatus'), [refreshKey])
@@ -65,7 +67,7 @@ export function Publicacoes({ profile }: { profile: Profile }) {
     reload()
     refresh()
   }
-  const criarPrazo = async (p: Publication) => {
+  const criarPrazo = async (p: Publication, prazo?: PrazoResumo) => {
     let pid = p.process_id
     if (!pid) {
       try {
@@ -77,7 +79,20 @@ export function Publicacoes({ profile }: { profile: Profile }) {
         return
       }
     }
-    setPrefill({ process_id: pid, ato_origem: `${p.tipo ?? 'Comunicação'} disponibilizada em ${formatBR(p.data_disponibilizacao)} (${p.tribunal ?? 'DJEN'}): ${p.texto.slice(0, 1500)}`, data_ciencia: p.data_disponibilizacao })
+    setPrefill({
+      process_id: pid,
+      ato_origem: `${p.tipo ?? 'Comunicação'} disponibilizada em ${formatBR(p.data_disponibilizacao)} (${p.tribunal ?? 'DJEN'}): ${p.texto.slice(0, 1500)}`,
+      data_ciencia: p.data_disponibilizacao,
+      ...(prazo
+        ? {
+            titulo: prazo.finalidade.charAt(0).toUpperCase() + prazo.finalidade.slice(1),
+            tipo: /manifest/.test(prazo.finalidade) ? 'manifestacao' : 'outro',
+            prazo_dias: prazo.dias,
+            contagem: prazo.contagem,
+            marcoTipo: /djen/i.test(p.fonte) ? ('disponibilizacao_dje' as const) : ('dia_do_comeco' as const)
+          }
+        : {})
+    })
     setOpen(null)
     await call('publications.setStatus', p.id, 'analisada')
     reload()
@@ -88,6 +103,7 @@ export function Publicacoes({ profile }: { profile: Profile }) {
       <PageHeader title="Publicações e intimações" sub={`Consulta ao Diário de Justiça Eletrônico Nacional (DJEN) pela OAB ${profile.oab_numero}/${profile.oab_uf}.`}>
         <label className="row small">De <input type="date" className="input" value={de} onChange={(e) => setDe(e.target.value)} style={{ width: 150 }} /></label>
         <label className="row small">até <input type="date" className="input" value={ate} onChange={(e) => setAte(e.target.value)} style={{ width: 150 }} /></label>
+        <button className="btn" onClick={() => setColar(true)}><ClipboardPaste size={15} /> Resumir texto colado</button>
         <button className="btn btn-primary" onClick={sync} disabled={busy}><RefreshCw size={15} /> {busy ? 'Consultando…' : 'Buscar no DJEN'}</button>
       </PageHeader>
       <div className="notice warn small">
@@ -162,7 +178,7 @@ export function Publicacoes({ profile }: { profile: Profile }) {
             <dt>Processo</dt><dd className="mono">{open.numero_cnj ? formatCnj(open.numero_cnj) : '—'}</dd>
             <dt>Fonte</dt><dd>{open.fonte}</dd>
           </dl>
-          <div className="pre card" style={{ padding: 14, boxShadow: 'none', maxHeight: 380, overflowY: 'auto' }}>{open.texto}</div>
+          <ResumoPublicacao p={open} onCriarPrazo={(prazo) => criarPrazo(open, prazo)} />
           <div className="notice info small"><Info size={15} /> Ao criar o prazo, a data de disponibilização é usada como marco. Na calculadora, escolha “Disponibilização no DJe/DJEN” para aplicar a regra da publicação no 1º dia útil seguinte.</div>
         </Modal>
       )}
@@ -171,7 +187,96 @@ export function Publicacoes({ profile }: { profile: Profile }) {
           <Field label="Processo"><ProcessSelect value={linkPid} onChange={setLinkPid} allowEmpty={false} /></Field>
         </Modal>
       )}
+      {colar && <ResumirColado onClose={() => setColar(false)} />}
       {prefill && <DeadlineForm prefill={prefill} onClose={() => setPrefill(null)} onSaved={() => { reload(); refresh() }} />}
     </div>
+  )
+}
+
+/** Resumo organizado da publicação (regras) + explicação opcional por IA, se configurada. */
+function ResumoPublicacao({ p, onCriarPrazo }: { p: Publication; onCriarPrazo: (prazo: PrazoResumo) => void }) {
+  const { data: r, error } = useAsync(() => call('publications.resumo', p.id), [p.id])
+  const [ia, setIa] = useState<{ texto: string; modelo: string } | null>(null)
+  const [iaErr, setIaErr] = useState<string | null>(null)
+  const [iaBusy, setIaBusy] = useState(false)
+  if (error) return <div className="pre card" style={{ padding: 14, boxShadow: 'none', maxHeight: 380, overflowY: 'auto' }}>{p.texto}</div>
+  if (!r) return <Loading />
+  return (
+    <ResumoIntimacaoView
+      r={r}
+      onCriarPrazo={onCriarPrazo}
+      explicacaoIA={
+        <div className="stack" style={{ gap: 6 }}>
+          {ia ? (
+            <ExplicacaoIA texto={ia.texto} modelo={ia.modelo} />
+          ) : (
+            <div className="row small" style={{ gap: 8 }}>
+              <button
+                className="btn btn-sm"
+                disabled={iaBusy}
+                onClick={async () => {
+                  setIaErr(null)
+                  setIaBusy(true)
+                  try {
+                    const x = await call('publications.explicarIA', p.id)
+                    setIa({ texto: x.texto, modelo: x.modelo })
+                  } catch (e: any) {
+                    setIaErr(e.message)
+                  } finally {
+                    setIaBusy(false)
+                  }
+                }}
+              >
+                <Sparkles size={13} /> {iaBusy ? 'Explicando…' : 'Explicar com IA (opcional)'}
+              </button>
+              <span className="muted">Envia o texto ao provedor de IA configurado, com o seu consentimento.</span>
+            </div>
+          )}
+          {iaErr && <div className="small muted">{iaErr}</div>}
+        </div>
+      }
+    />
+  )
+}
+
+/** Cole qualquer intimação (PJe, e-mail, diário) e receba a leitura organizada — tudo local, sem IA. */
+function ResumirColado({ onClose }: { onClose: () => void }) {
+  const [texto, setTexto] = useState('')
+  const [data, setData] = useState(todayLocal())
+  const [doDjen, setDoDjen] = useState(true)
+  const [r, setR] = useState<any>(null)
+  const [err, setErr] = useState<string | null>(null)
+  return (
+    <Modal wide title="Resumir texto de intimação" onClose={onClose} footer={<button className="btn" onClick={onClose}>Fechar</button>}>
+      {!r ? (
+        <form
+          className="stack"
+          onSubmit={async (e) => {
+            e.preventDefault()
+            setErr(null)
+            try {
+              setR(await call('textos.resumir', texto, { data, fonte: doDjen ? 'djen' : 'manual' }))
+            } catch (x: any) {
+              setErr(x.message)
+            }
+          }}
+        >
+          <Field label="Texto da intimação" htmlFor="colar-texto" hint="O texto é analisado só neste computador, por regras (sem IA).">
+            <textarea id="colar-texto" className="textarea" rows={10} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Cole aqui o texto completo da intimação, despacho ou decisão" />
+          </Field>
+          <div className="row wrap" style={{ gap: 14 }}>
+            <label className="row small">Data <input type="date" className="input" value={data} onChange={(e) => setData(e.target.value)} style={{ width: 160 }} /></label>
+            <label className="row small"><input type="checkbox" checked={doDjen} onChange={(e) => setDoDjen(e.target.checked)} /> Data de disponibilização no DJe/DJEN (publicação no 1º dia útil seguinte)</label>
+          </div>
+          {err && <div className="small" style={{ color: 'var(--danger)' }}>{err}</div>}
+          <div><button className="btn btn-primary" type="submit" disabled={!texto.trim()}>Resumir</button></div>
+        </form>
+      ) : (
+        <div className="stack">
+          <ResumoIntimacaoView r={r} />
+          <div><button className="btn btn-sm" onClick={() => setR(null)}>Resumir outro texto</button></div>
+        </div>
+      )}
+    </Modal>
   )
 }

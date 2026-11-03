@@ -5,6 +5,7 @@ import { sugerirPrazos, type Sugestao } from '../../shared/sugestoes'
 import { calcularPrazo, type MarcoTipo } from '../../shared/prazos'
 import { isValidISODate } from '../../shared/dates'
 import { calendarConfig } from './prazos'
+import { resumirIntimacao } from '../../shared/resumoIntimacao'
 
 export interface SugestaoComVencimento extends Sugestao {
   marcoTipo: MarcoTipo
@@ -24,11 +25,13 @@ export interface PendenciaConferencia {
   descricao: string
   complemento: string | null
   fonte: string
+  /** Uma linha legível gerada pelo resumo por regras. */
+  manchete: string
   sugestoes: SugestaoComVencimento[]
 }
 
 export function pendenciasConferencia(db: DB, limit = 200): PendenciaConferencia[] {
-  const rows = all<Omit<PendenciaConferencia, 'sugestoes'>>(
+  const rows = all<Omit<PendenciaConferencia, 'sugestoes' | 'manchete'>>(
     db,
     `SELECT m.id AS movement_id, m.process_id, p.numero_cnj, p.titulo AS processo_titulo, c.nome AS cliente_nome,
             m.data, m.descricao, m.complemento, m.fonte
@@ -58,7 +61,8 @@ export function pendenciasConferencia(db: DB, limit = 200): PendenciaConferencia
       }
       return { ...s, marcoTipo, marco, vencimento, regra, avisos }
     })
-    return { ...r, sugestoes }
+    const manchete = resumirIntimacao(`${r.descricao}. ${r.complemento ?? ''}`).manchete
+    return { ...r, manchete, sugestoes }
   })
 }
 

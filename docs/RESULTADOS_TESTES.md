@@ -208,3 +208,36 @@ Testes unitários do WhatsApp (Graph API simulada):
 - Google, Anthropic, OpenAI, ElevenLabs e SMTP: faltam as credenciais.
 
 Executável ainda não reconstruído com esta fatia.
+
+## Resumo organizado das intimações (03/11/2026)
+
+O texto longo da intimação vira uma leitura organizada. Ela é feita por **regras** (sem IA e sem internet), com explicação por IA opcional.
+
+| Suite | Resultado |
+|---|---|
+| Checagem de tipos | sem erros |
+| Unitários | **89/89**, sendo 7 novos em `tests/unit/resumo.test.ts` com intimações **fictícias** |
+| E2E em modo de desenvolvimento | **25/25**, com o novo T27 |
+
+Testes unitários:
+- **Decisão longa de perícia (JEF):** a regra identifica:
+  - o tipo "Decisão" e a perícia médica;
+  - 6 quesitos e os honorários periciais com a especialidade de cada valor;
+  - o prazo comum de 10 dias para "as partes" apresentarem quesitos e indicarem assistentes, que **começa a contar desta intimação**;
+  - o prazo de 15 dias úteis para se manifestar sobre os laudos, que **ainda não começou** porque depende da apresentação dos laudos;
+  - a volta dos autos para deliberação, a assinatura e os fundamentos (Lei nº 10.259/2001, arts. 25 e 28, Resolução n. 305/2014 do CJF);
+  - o aviso de Juizado Especial.
+- **Sentença:** resultado, valor da condenação e lembrete de recurso.
+- **Audiência:** data e hora.
+- **Destinatários:** "a parte autora" e "a parte ré"; contagem em dias corridos.
+- **Sem prazo expresso:** lembrete do CPC, art. 218, §3º.
+- **Divisão de frases** sem quebrar em "art.", "n." ou milhares.
+- **Regressão:** publicação com a fonte "DJEN (comunicaapi.pje.jus.br)" usa a disponibilização como marco. Exemplo: disponibilizada em 03/11/2026 → vencimento sugerido em 26/11/2026, com o feriado de 20/11.
+
+| # | Cenário E2E | Resultado |
+|---|---|---|
+| T27 | O resumo pela API traz os prazos com vencimento sugerido só para o que já corre. Na tela, a intimação do DJEN mostra "Em resumo" e "O que você precisa fazer", com destinatário, vencimento sugerido e "começa a contar desta intimação". "Revisar e criar este prazo" abre o formulário com o marco de disponibilização. "Resumir texto colado" organiza uma decisão longa com quesitos, assinatura e um prazo condicionado | ✔ |
+
+**Erro encontrado e corrigido:** nas publicações do DJEN, o campo `fonte` vem como "DJEN (comunicaapi.pje.jus.br)". A primeira versão do resumo esperava "djen" e teria contado o prazo sem a regra da publicação. A detecção agora usa `/djen/i`.
+
+**Não testado:** "Explicar com IA" com provedor real; exige chave e consentimento.

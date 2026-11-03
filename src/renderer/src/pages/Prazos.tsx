@@ -6,6 +6,7 @@ import { useAsync, formatCnj, formatBR, relDays, todayLocal, fmtDateTime, useDeb
 import { urgencia } from '../../../shared/prazos'
 import type { Deadline, DeadlineHistory } from '../../../shared/types'
 import { DeadlineForm, MemoriaTable, tipoLabel, type DeadlinePrefill } from '../forms'
+import { ResumoMovimentacaoModal } from './ResumoIntimacao'
 
 /** Pendências de conferência: movimentações/publicações relevantes com prazo SUGERIDO, aguardando decisão humana. */
 function Pendencias({ onCriar }: { onCriar: (p: DeadlinePrefill) => void }) {
@@ -13,6 +14,7 @@ function Pendencias({ onCriar }: { onCriar: (p: DeadlinePrefill) => void }) {
   const toast = useToast()
   const { data, reload } = useAsync(() => call('deadlines.pendencias', 50), [refreshKey])
   const [aberto, setAberto] = useState(true)
+  const [resumo, setResumo] = useState<number | null>(null)
   if (!data?.length) return null
   return (
     <Card
@@ -33,7 +35,7 @@ function Pendencias({ onCriar }: { onCriar: (p: DeadlinePrefill) => void }) {
                   <td className="nowrap small">{formatBR(p.data)}<div className="cell-sub">{p.fonte === 'djen' ? 'DJEN (disponibilização)' : p.fonte}</div></td>
                   <td>
                     <div className="cell-title">{p.descricao}</div>
-                    <div className="cell-sub">{(p.complemento ?? '').slice(0, 160)}{(p.complemento ?? '').length > 160 ? '…' : ''}</div>
+                    <div className="cell-sub"><b>{p.manchete}</b>{' '}<button className="link small" onClick={() => setResumo(p.movement_id)}>Ver resumo</button></div>
                     <button className="link small mono" onClick={() => go({ page: 'processo', id: p.process_id, tab: 'movimentos' })}>{formatCnj(p.numero_cnj)}</button>
                     {p.cliente_nome && <span className="small muted"> · {p.cliente_nome}</span>}
                   </td>
@@ -80,6 +82,7 @@ function Pendencias({ onCriar }: { onCriar: (p: DeadlinePrefill) => void }) {
           </table>
         </>
       )}
+      {resumo !== null && <ResumoMovimentacaoModal movementId={resumo} onClose={() => setResumo(null)} />}
     </Card>
   )
 }

@@ -31,7 +31,7 @@ Concluído: V1 preservada; REA validado e Jusfy investigada (docs/REA); descober
 | S7 | P2 | Reconstruir o executável com a fatia SaaS e testar E2E no .exe | pendente |
 
 ## Pedidos do usuário em fila (02/11/2026)
-- Resumo organizado e explicativo das intimações (texto longo → "o que foi decidido / o que fazer / prazos / valores"), por regras e com IA opcional.
+- ~~Resumo organizado e explicativo das intimações~~ — **concluído** em 03/11/2026 (regras + IA opcional; 89 unitários, 25 E2E).
 - Importar a pasta `Desktop\Serviços Matheus` (clientes, áreas e processos pelos números CNJ, e modelos próprios), lendo sem alterar a pasta e com revisão antes de cadastrar.
 - Calculadoras próprias equivalentes ao catálogo observado: previdenciária, divórcio/partilha, INSS restituição, progressão de regime, dosimetria, atualização simples e completa, revisional bancária (taxa média do BACEN), superendividamento, RMC/RCC, PASEP, trabalhista, FGTS, pensão e aluguel.
 - REA: registrar os campos e resultados de cada calculadora da Jusfy enquanto a assinatura estiver ativa (especificação funcional, sem copiar conteúdo).

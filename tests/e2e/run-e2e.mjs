@@ -427,8 +427,7 @@ await close()
     await page.getByText('Pendências de conferência').waitFor()
     await shot('17-pendencias-conferencia')
     if ((await apiOk('deadlines.list', { status: 'pendente' })).length !== prazosAntes) throw new Error('pendência virou prazo sem confirmação')
-    const linha = page.locator('tr', { hasText: 'quinze' }).first()
-    await linha.locator('div.row').filter({ hasText: 'Manifestação · 15 dia' }).getByRole('button', { name: 'Revisar e criar prazo' }).click()
+    await page.locator('div.row').filter({ hasText: 'Manifestação · 15 dia' }).first().getByRole('button', { name: 'Revisar e criar prazo' }).click()
     await page.getByRole('dialog').getByText('Novo prazo judicial').waitFor()
     if ((await page.getByLabel('Tipo de marco').inputValue()) !== 'disponibilizacao_dje') throw new Error('marco não veio como disponibilização')
     await page.getByRole('button', { name: 'Calcular', exact: true }).click()
@@ -441,6 +440,48 @@ await close()
     const criado = (await apiOk('deadlines.list', { status: 'pendente' })).find((d) => d.movement_id === alvo.movement_id)
     if (!criado || criado.data_vencimento !== sug.vencimento || criado.vencimento_confirmado !== 0) throw new Error('prazo criado diferente do sugerido: ' + JSON.stringify(criado))
     return `${antes.length} pendência(s); sugestão Manifestação 15 dias úteis a partir da disponibilização → ${criado.data_vencimento}; alerta diário de conferência; prazo só criado após revisão (não confirmado)`
+  })
+  await step('T27', 'Resumo organizado da intimação: "em resumo", "o que fazer", prazos com vencimento sugerido e texto integral legível', async () => {
+    // Texto FICTÍCIO longo (estrutura típica de decisão de perícia em JEF).
+    const longo =
+      'Vistos. Determino a realização de perícia médica, nomeando perito do juízo. Quesitos do juízo: 1. O periciando é portador de doença? 2. Há incapacidade para o trabalho? 3. A incapacidade é permanente? ' +
+      'Faculto às partes, no prazo comum de 10 (dez) dias, a apresentação de quesitos complementares, bem como a indicação de assistentes técnicos. Fixo os honorários periciais em R$ 300,00 para clínico geral; R$ 400,00 para ortopedista. ' +
+      'Com a apresentação dos laudos periciais, abra-se vista às partes para manifestação, no prazo de 15 dias úteis. Tudo cumprido, tornem conclusos para deliberação. Intimem-se. FULANA DE TAL EXEMPLO Juíza Federal Substituta'
+    const r = await apiOk('textos.resumir', longo, { data: today(), fonte: 'djen', orgao: 'JEF (simulado)' })
+    const [p10, p15] = r.prazos
+    if (r.tipoAto.id !== 'decisao' || !r.emResumo.includes('Foi determinada perícia médica.')) throw new Error('resumo inesperado: ' + JSON.stringify(r.emResumo))
+    if (p10.dias !== 10 || p10.destinatario !== 'as partes' || !p10.vencimento || p10.marcoTipo !== 'disponibilizacao_dje') throw new Error('prazo de 10 dias sem vencimento: ' + JSON.stringify(p10))
+    if (p15.inicio !== 'evento_futuro' || p15.vencimento !== null) throw new Error('prazo condicionado recebeu vencimento: ' + JSON.stringify(p15))
+    if (r.quesitos?.total !== 3 || r.assinatura !== 'FULANA DE TAL EXEMPLO — Juíza Federal Substituta') throw new Error('quesitos/assinatura')
+    // Na tela: abre a intimação do DJEN simulado e confere a leitura organizada.
+    await nav('Publicações')
+    await page.locator('.segmented').getByRole('button', { name: 'Todas' }).click()
+    await page.locator('tr.clickable', { hasText: '1ª Vara Cível (simulada)' }).first().click()
+    const dlg = page.getByRole('dialog')
+    await dlg.getByRole('heading', { name: 'Em resumo' }).waitFor()
+    await dlg.getByRole('heading', { name: 'O que você precisa fazer' }).waitFor()
+    await dlg.getByText('começa a contar desta intimação').waitFor()
+    await dlg.getByText(/Vencimento sugerido/).waitFor()
+    await dlg.getByText(/a parte autora/).first().waitFor()
+    await dlg.getByText(/manifestar-se sobre a contestação/).first().waitFor()
+    await shot('25-resumo-intimacao')
+    await dlg.getByRole('button', { name: 'Revisar e criar este prazo' }).click()
+    await page.getByRole('dialog').getByText('Novo prazo judicial').waitFor()
+    if ((await page.getByLabel('Tipo de marco').inputValue()) !== 'disponibilizacao_dje') throw new Error('marco do prazo não veio da disponibilização')
+    await closeDialogs()
+    // Texto longo colado pela tela ("Resumir texto colado").
+    await page.getByRole('button', { name: 'Resumir texto colado' }).click()
+    await page.getByLabel('Texto da intimação').fill(longo)
+    await page.getByRole('button', { name: 'Resumir', exact: true }).click()
+    const dlg2 = page.getByRole('dialog')
+    await dlg2.getByText('Foi determinada perícia médica.').waitFor()
+    await dlg2.getByText('ainda não começou').waitFor()
+    await dlg2.getByText('começa a contar desta intimação').waitFor()
+    await dlg2.getByText('Ver os 3 quesitos do juízo').waitFor()
+    await dlg2.getByText('FULANA DE TAL EXEMPLO — Juíza Federal Substituta').waitFor()
+    await shot('26-resumo-texto-longo')
+    await closeDialogs()
+    return `decisão longa → ${r.emResumo.length} pontos "em resumo", prazo de 10 dias com vencimento sugerido ${p10.vencimento} e prazo de 15 dias marcado como "ainda não começou"; 3 quesitos; assinatura; na tela, intimação do DJEN com prazo, destinatário, vencimento e criação de prazo pré-preenchida; texto longo colado resumido pela tela`
   })
   await close()
   server.close()

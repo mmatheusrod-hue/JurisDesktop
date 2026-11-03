@@ -30,6 +30,7 @@ import { runAlertCheck, checkDjenMonitor, djenBase, notify } from './scheduler'
 import * as disc from './store/discovery'
 import { pendenciasConferencia } from './store/conferencia'
 import { listConnectors } from './connectors/registry'
+import { resumirComVencimentos, textoDaMovimentacao, INSTRUCAO_EXPLICAR } from './services/resumo'
 import { runDiscovery, type DiscoveryProgress } from './services/discovery'
 
 /** Varredura de descoberta em andamento (uma por vez). */
@@ -501,6 +502,30 @@ export function createApi(ctx: AppContext, conta: Conta) {
       return { ...r, alerta: undefined }
     },
     'publications.lastSync': () => core.getSetting(db(), 'djen.ultimaConsulta', null),
+    // Resumo organizado (regras, sem IA) e explicação opcional por IA
+    'textos.resumir': (texto: string, o?: { data?: string | null; fonte?: string | null; orgao?: string | null; tipo?: string | null }) => {
+      if (typeof texto !== 'string' || !texto.trim()) throw new AppError('TEXTO_VAZIO', 'Cole o texto da intimação.')
+      return resumirComVencimentos(db(), texto.slice(0, 60000), o ?? {})
+    },
+    'publications.resumo': (id: number) => {
+      const p = ex.getPublication(db(), id)
+      return resumirComVencimentos(db(), p.texto, { data: p.data_disponibilizacao, fonte: p.fonte, orgao: p.orgao, tipo: p.tipo })
+    },
+    'movements.resumo': (id: number) => {
+      const m = textoDaMovimentacao(db(), id)
+      return resumirComVencimentos(db(), `${m.descricao}. ${m.complemento ?? ''}`, { data: m.data, fonte: m.fonte })
+    },
+    'publications.explicarIA': async (id: number) => {
+      const p = ex.getPublication(db(), id)
+      const provedor = core.getSetting<string>(db(), 'ia.provedor', 'nenhum') as AiProvider | 'nenhum'
+      if (provedor === 'nenhum') throw new AppError('IA_DESATIVADA', 'A explicação por IA é opcional e não está configurada. O resumo por regras continua disponível.')
+      if (!core.getSetting(db(), 'ia.consentimento', false))
+        throw new AppError('SEM_CONSENTIMENTO', 'Confirme o consentimento para envio de texto ao provedor de IA em Configurações → Assistente de IA.')
+      const key = getSecret(db(), 'ia.apiKey')
+      if (!key) throw new AppError('SEM_CHAVE', 'Chave de API do provedor de IA não configurada.')
+      core.audit(db(), 'ia', null, 'explicação de intimação', `${provedor}; publicação #${id}; ${p.texto.length} caracteres`)
+      return askAssistant(fetchFn, { provedor, apiKey: key, modelo: core.getSetting<string | null>(db(), 'ia.modelo', null), pergunta: INSTRUCAO_EXPLICAR, contexto: p.texto })
+    },
     'publications.setStatus': (id: number, s: 'nova' | 'analisada' | 'descartada') => (ex.setPublicationStatus(db(), id, s), true),
     'publications.link': (id: number, processId: number) => (ex.linkPublication(db(), id, processId), true),
     'publications.createProcess': (id: number) => {

@@ -8,6 +8,7 @@ import type { Process, Movement, Deadline, Task, AgendaEvent, DocumentRec } from
 import type { Sugestao } from '../../../shared/sugestoes'
 import { ProcessForm, DeadlineForm, TaskForm, EventForm, type DeadlinePrefill, tipoLabel } from '../forms'
 import { DeadlineDetail } from './Prazos'
+import { ResumoMovimentacaoModal } from './ResumoIntimacao'
 
 export function Processos() {
   const { go, refreshKey, refresh, route } = useNav()
@@ -257,6 +258,7 @@ function MovimentosTab({ process, tick, onChanged }: { process: Process; tick: n
   const { data, reload } = useAsync<Movement[]>(() => call('movements.list', process.id), [process.id, tick])
   const [add, setAdd] = useState(false)
   const [sug, setSug] = useState<{ m: Movement; s: Sugestao[] } | null>(null)
+  const [resumo, setResumo] = useState<number | null>(null)
   const [prefill, setPrefill] = useState<DeadlinePrefill | null>(null)
   const [evPrefill, setEvPrefill] = useState<any>(null)
   const [only, setOnly] = useState(false)
@@ -281,7 +283,7 @@ function MovimentosTab({ process, tick, onChanged }: { process: Process; tick: n
             {list.map((m) => (
               <tr key={m.id}>
                 <td className="nowrap small">{fmtDateTime(m.data)}</td>
-                <td><div className="cell-title">{m.descricao}{m.codigo ? <span className="muted small"> (cód. {m.codigo})</span> : null}</div>{m.complemento && <div className="cell-sub pre">{m.complemento}</div>}</td>
+                <td><div className="cell-title">{m.descricao}{m.codigo ? <span className="muted small"> (cód. {m.codigo})</span> : null}</div>{m.complemento && (m.complemento.length > 240 ? <div className="cell-sub">{m.complemento.slice(0, 240)}… <button className="link small" onClick={() => setResumo(m.id)}>Resumo organizado</button></div> : <div className="cell-sub pre">{m.complemento}</div>)}</td>
                 <td><Badge color="outline">{m.fonte}</Badge>{m.relevante ? <div style={{ marginTop: 4 }}>{m.analisada ? <Badge color="green">analisada</Badge> : <Badge color="amber">relevante</Badge>}</div> : null}</td>
                 <td className="nowrap">
                   <button className="btn btn-sm" onClick={() => sugerir(m)} title="Central Inteligente de Prazos"><Lightbulb size={14} /> Prazo?</button>{' '}
@@ -294,6 +296,7 @@ function MovimentosTab({ process, tick, onChanged }: { process: Process; tick: n
         </table>
       )}
       {add && <AddMovement processId={process.id} onClose={() => setAdd(false)} onSaved={() => { reload(); onChanged() }} />}
+      {resumo !== null && <ResumoMovimentacaoModal movementId={resumo} onClose={() => setResumo(null)} />}
       {sug && (
         <Modal title="Central Inteligente de Prazos" onClose={() => setSug(null)} footer={<>
           <button className="btn" onClick={async () => { await call('movements.setAnalyzed', sug.m.id, true); setSug(null); reload(); onChanged() }}>Não abre prazo — marcar analisada</button>
