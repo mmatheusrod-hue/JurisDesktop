@@ -26,7 +26,11 @@ import { createBackup, defaultBackupName, inspectBackup, listBackups, pruneAutoB
 import { htmlToPdf, textToDocx, wrapHtml, escapeHtml } from './services/exporter'
 import { getSecret, setSecret, hasSecret, secretsAvailable } from './services/secrets'
 import { askAssistant, AI_PROVIDERS, type AiProvider } from './services/ai'
-import { runAlertCheck, checkDjenMonitor, djenBase, notify } from './scheduler'
+import { runAlertCheck, checkDjenMonitor, djenBase, notify, checkEmailMonitor, imapSemTls } from './scheduler'
+import { resolveMx } from 'node:dns/promises'
+import * as em from './store/email'
+import { testarAcesso } from './services/emailMonitor'
+import { sugerirServidor, REMETENTES_PADRAO, semCabecalhoEmail } from '../shared/emailIntimacoes'
 import * as disc from './store/discovery'
 import { pendenciasConferencia } from './store/conferencia'
 import { listConnectors } from './connectors/registry'
@@ -529,6 +533,47 @@ export function createApi(ctx: AppContext, conta: Conta) {
       return { ...r, alerta: undefined }
     },
     'publications.lastSync': () => core.getSetting(db(), 'djen.ultimaConsulta', null),
+
+    // ───────── Intimações por e-mail (cada advogado cadastra o seu; somente leitura) ─────────
+    'email.sugerirServidor': async (email: string) =>
+      sugerirServidor(String(email ?? ''), async (d) => (await resolveMx(d)).sort((a, b) => a.priority - b.priority).map((m) => m.exchange)),
+    'email.remetentesPadrao': () => REMETENTES_PADRAO,
+    'email.contas': () => em.listarContas(db(), conta.usuarioId).map((c) => ({ ...c, temSenha: hasSecret(db(), em.chaveSenha(c.id)) })),
+    'email.testar': async (d: em.DadosConta & { senha?: string | null }) => {
+      const v = em.validarDados(d)
+      const senha = d.senha || (d.id ? getSecret(db(), em.chaveSenha(em.getConta(db(), conta.usuarioId, d.id).id)) : null)
+      if (!senha) throw new AppError('SENHA_OBRIGATORIA', 'Informe a senha do e-mail (ou a senha de app).')
+      return testarAcesso({ host: v.host, porta: v.porta, usuario: v.usuario, senha, tls: !imapSemTls(ctx) })
+    },
+    'email.salvarConta': async (d: em.DadosConta & { senha?: string | null }) => {
+      if (!secretsAvailable()) throw new AppError('COFRE_INDISPONIVEL', 'A criptografia do Windows não está disponível; a senha não pode ser guardada com segurança.')
+      const v = em.validarDados(d)
+      const senha = d.senha || (d.id ? getSecret(db(), em.chaveSenha(em.getConta(db(), conta.usuarioId, d.id).id)) : null)
+      if (!senha) throw new AppError('SENHA_OBRIGATORIA', 'Informe a senha do e-mail (ou a senha de app).')
+      // Só salva depois de confirmar o acesso (login e caixa de entrada em modo leitura).
+      const teste = await testarAcesso({ host: v.host, porta: v.porta, usuario: v.usuario, senha, tls: !imapSemTls(ctx) })
+      if (!teste.ok) throw new AppError('ACESSO_RECUSADO', teste.mensagem)
+      const c = em.salvarConta(db(), conta.usuarioId, d)
+      if (d.senha) setSecret(db(), em.chaveSenha(c.id), d.senha)
+      ctx.emit('data-changed')
+      return { conta: c, teste }
+    },
+    'email.ativar': (id: number, ativo: boolean) => {
+      const c = em.getConta(db(), conta.usuarioId, id)
+      return em.salvarConta(db(), conta.usuarioId, { ...c, ativo: !!ativo })
+    },
+    'email.removerConta': (id: number) => {
+      em.removerConta(db(), conta.usuarioId, id)
+      ctx.emit('data-changed')
+      return true
+    },
+    'email.verificar': async (id?: number) => {
+      const r = await checkEmailMonitor(ctx, conta.usuarioId, { contaId: id, force: true })
+      if (!r) throw new AppError('EM_ANDAMENTO', 'Uma verificação de e-mail já está em andamento.')
+      ctx.emit('data-changed')
+      return r
+    },
+    'email.mensagens': (id: number) => em.mensagensLidas(db(), conta.usuarioId, id),
     // Resumo organizado (regras, sem IA) e explicação opcional por IA
     'textos.resumir': (texto: string, o?: { data?: string | null; fonte?: string | null; orgao?: string | null; tipo?: string | null }) => {
       if (typeof texto !== 'string' || !texto.trim()) throw new AppError('TEXTO_VAZIO', 'Cole o texto da intimação.')
@@ -536,11 +581,11 @@ export function createApi(ctx: AppContext, conta: Conta) {
     },
     'publications.resumo': (id: number) => {
       const p = ex.getPublication(db(), id)
-      return resumirComVencimentos(db(), p.texto, { data: p.data_disponibilizacao, fonte: p.fonte, orgao: p.orgao, tipo: p.tipo })
+      return resumirComVencimentos(db(), p.fonte.startsWith('email') ? semCabecalhoEmail(p.texto) : p.texto, { data: p.data_disponibilizacao, fonte: p.fonte, orgao: p.orgao, tipo: p.tipo })
     },
     'movements.resumo': (id: number) => {
       const m = textoDaMovimentacao(db(), id)
-      return resumirComVencimentos(db(), `${m.descricao}. ${m.complemento ?? ''}`, { data: m.data, fonte: m.fonte })
+      return resumirComVencimentos(db(), `${m.descricao}. ${m.fonte === 'email' ? semCabecalhoEmail(m.complemento ?? '') : m.complemento ?? ''}`, { data: m.data, fonte: m.fonte })
     },
     'publications.explicarIA': async (id: number) => {
       const p = ex.getPublication(db(), id)

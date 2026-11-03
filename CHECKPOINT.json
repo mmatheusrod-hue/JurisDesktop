@@ -1,6 +1,6 @@
 {
   "projeto": "Juris Desktop",
-  "versao": "0.3.0",
+  "versao": "0.4.0",
   "branch": "feature/v2-automacao-juridica",
   "atualizadoEm": "2026-11-03",
   "agente": "Claude Code (Opus 5.5)",
@@ -31,19 +31,20 @@
     "Resumo organizado das intimações por regras (prazos, quem age, se já começou, vencimento sugerido, valores, datas, quesitos, assinatura, fundamentos, texto em parágrafos) + \"Resumir texto colado\" + IA opcional; 89 unitários e 25 E2E",
     "Importar pasta do escritório (somente leitura, revisão, sem duplicar; leitores PDF/DOCX/XLSX próprios; migração v3 aditiva); 94 unitários e 26 E2E; análise de teste da pasta real em 16 s",
     "Colar lista de processos (PJe, e-SAJ, eproc, PJe-JT) com revisão e sem duplicar; 101 unitários e 27 E2E; 70 processos reais do usuário cadastrados no app instalado (33 clientes, 3 audiências), com backup antes",
-    "Executável 0.3.0 gerado com todas as mudanças da V2 e testado (27/27 E2E no .exe); não instalado, porque o instalador substitui a V1"
+    "Executável 0.3.0 gerado com todas as mudanças da V2 e testado (27/27 E2E no .exe); não instalado, porque o instalador substitui a V1",
+    "Intimações por e-mail (IMAP somente leitura, senha cifrada, só remetentes de tribunais, publicação com resumo e pendência) e WhatsApp no modo local com orientação do QR oficial; banco v4; 111 unitários, 29 E2E (dev) e 29/29 no executável 0.4.0"
   ],
-  "proximaAcao": "Usuário: vincular clientes dos 26 processos sem cliente e revisar/importar a pasta Serviços; depois calculadoras próprias, REA das calculadoras Jusfy e Fase 4 do SaaS",
+  "proximaAcao": "Usuário: cadastrar o e-mail de intimações e usar a portátil 0.4.0; WhatsApp depende dos passos na Meta. Depois: OAuth Microsoft/Google, calculadoras próprias, REA das calculadoras Jusfy",
   "ultimoBuild": {
-    "versao": "0.3.0",
+    "versao": "0.4.0",
     "data": "2026-11-03",
-    "instalador": "dist/JurisDesktop-Setup-0.3.0.exe",
-    "sha256Instalador": "75efd4b4efade8f18944f2cc395af4411a09de66eebf8753c0b57c17298b4954",
-    "portatil": "dist/JurisDesktop-Portable-0.3.0.exe",
-    "sha256Portatil": "549aa0feca685330384427461bb335fa75d21fb0ffbe4a31901192dc335cf055",
+    "instalador": "dist/JurisDesktop-Setup-0.4.0.exe",
+    "sha256Instalador": "ec454e5c6ddc77312575c83ea74697acb1fbd03a18a5c8b70b508765aa88fd9d",
+    "portatil": "dist/JurisDesktop-Portable-0.4.0.exe",
+    "sha256Portatil": "ba741e2501408a523d76b188028c90176148487ab1b613bb28fea2cfb80fa5ae",
     "assinado": false,
     "instalado": false,
-    "testes": "101 unitários; 27/27 E2E no executável; abre a cópia do banco real (esquema v3, 70 processos, 33 clientes)"
+    "testes": "111 unitários; 29/29 E2E no executável; esquema v3 → v4 com backup automático pre-migracao-v3-para-v4; 70 processos e 33 clientes preservados; integrity_check ok; cópia apagada"
   },
   "remotoGit": {
     "url": "https://github.com/mmatheusrod-hue/JurisDesktop",

@@ -6,6 +6,9 @@ import { useAsync, todayLocal, addDays, formatBR, formatCnj, fmtDateTime, useDeb
 import type { Profile, Publication } from '../../../shared/types'
 import { DeadlineForm, ProcessSelect, type DeadlinePrefill } from '../forms'
 import { ResumoIntimacaoView, ExplicacaoIA, type PrazoResumo } from './ResumoIntimacao'
+import { EmailIntimacoes } from './EmailIntimacoes'
+
+const porEmail = (p: Publication) => p.fonte.startsWith('email')
 
 export function Publicacoes({ profile }: { profile: Profile }) {
   const { refreshKey, refresh, go } = useNav()
@@ -81,7 +84,9 @@ export function Publicacoes({ profile }: { profile: Profile }) {
     }
     setPrefill({
       process_id: pid,
-      ato_origem: `${p.tipo ?? 'Comunicação'} disponibilizada em ${formatBR(p.data_disponibilizacao)} (${p.tribunal ?? 'DJEN'}): ${p.texto.slice(0, 1500)}`,
+      ato_origem: porEmail(p)
+        ? `${p.tipo ?? 'Aviso'} recebido por e-mail em ${formatBR(p.data_disponibilizacao)} (${p.tribunal ?? 'tribunal'}): ${p.texto.slice(0, 1500)}`
+        : `${p.tipo ?? 'Comunicação'} disponibilizada em ${formatBR(p.data_disponibilizacao)} (${p.tribunal ?? 'DJEN'}): ${p.texto.slice(0, 1500)}`,
       data_ciencia: p.data_disponibilizacao,
       ...(prazo
         ? {
@@ -135,6 +140,7 @@ export function Publicacoes({ profile }: { profile: Profile }) {
           </div>
         </Card>
       )}
+      <EmailIntimacoes />
       <div className="toolbar">
         <div className="segmented">
           {[['nova', 'Novas'], ['analisada', 'Analisadas'], ['descartada', 'Descartadas'], ['', 'Todas']].map(([v, l]) => (
@@ -148,12 +154,12 @@ export function Publicacoes({ profile }: { profile: Profile }) {
           <Empty title="Nenhuma publicação neste filtro" icon={<Newspaper size={22} />}>Use “Buscar no DJEN” para consultar comunicações do período. As publicações ficam salvas localmente para análise.</Empty>
         ) : (
           <table className="table">
-            <thead><tr><th>Disponibilização</th><th>Comunicação</th><th>Processo</th><th></th></tr></thead>
+            <thead><tr><th>Data</th><th>Comunicação</th><th>Processo</th><th></th></tr></thead>
             <tbody>
               {data.map((p) => (
                 <tr key={p.id} className="clickable" onClick={() => setOpen(p)}>
                   <td className="nowrap">{formatBR(p.data_disponibilizacao)}<div className="cell-sub">{p.tribunal ?? ''}</div></td>
-                  <td><div className="cell-title">{p.tipo ?? 'Comunicação'} {p.status === 'nova' && <Badge color="blue">nova</Badge>}</div><div className="cell-sub">{p.orgao ?? ''} — {p.texto.slice(0, 160)}{p.texto.length > 160 ? '…' : ''}</div></td>
+                  <td><div className="cell-title">{p.tipo ?? 'Comunicação'} {porEmail(p) && <Badge color="teal">e-mail</Badge>} {p.status === 'nova' && <Badge color="blue">nova</Badge>}</div><div className="cell-sub">{p.orgao ?? ''} — {p.texto.slice(0, 160)}{p.texto.length > 160 ? '…' : ''}</div></td>
                   <td className="mono small">{p.numero_cnj ? formatCnj(p.numero_cnj) : '—'}<div>{p.process_id ? <Badge color="green">cadastrado</Badge> : p.numero_cnj ? <Badge color="amber">não cadastrado</Badge> : null}</div></td>
                   <td className="nowrap" onClick={(e) => e.stopPropagation()}>
                     <button className="btn btn-sm btn-primary" onClick={() => criarPrazo(p)}><Lightbulb size={14} /> Prazo</button>{' '}
@@ -179,7 +185,11 @@ export function Publicacoes({ profile }: { profile: Profile }) {
             <dt>Fonte</dt><dd>{open.fonte}</dd>
           </dl>
           <ResumoPublicacao p={open} onCriarPrazo={(prazo) => criarPrazo(open, prazo)} />
-          <div className="notice info small"><Info size={15} /> Ao criar o prazo, a data de disponibilização é usada como marco. Na calculadora, escolha “Disponibilização no DJe/DJEN” para aplicar a regra da publicação no 1º dia útil seguinte.</div>
+          {porEmail(open) ? (
+            <div className="notice warn small"><Info size={15} /> Aviso recebido por e-mail: a data mostrada é a do e-mail, que pode não ser a data oficial da intimação. Confira no sistema do tribunal a data da ciência (ou da disponibilização no DJEN) antes de confirmar o prazo.</div>
+          ) : (
+            <div className="notice info small"><Info size={15} /> Ao criar o prazo, a data de disponibilização é usada como marco. Na calculadora, escolha “Disponibilização no DJe/DJEN” para aplicar a regra da publicação no 1º dia útil seguinte.</div>
+          )}
         </Modal>
       )}
       {linkFor && (

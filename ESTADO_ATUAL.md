@@ -1,13 +1,14 @@
 # Estado atual — Juris Desktop
 
-_Atualizado em 03/11/2026 (V2 em andamento + SaaS multiescritórios; executável 0.3.0 com todas as mudanças até aqui)._
+_Atualizado em 03/11/2026 (V2 em andamento + SaaS multiescritórios; executável 0.4.0 com intimações por e-mail)._
 
 ## 1. Versões
 | Versão | Onde | Situação |
 |---|---|---|
 | V1 0.1.0 | tag `v0.1.0`; executáveis em `C:\Users\Matheus\Desktop\Projetos\JurisDesktop-releases\v0.1.0\`; instalada no PC | Preservada, sem alterações |
 | V2 0.2.0 | branch `feature/v2-automacao-juridica`; `dist/JurisDesktop-Setup-0.2.0.exe` e `dist/JurisDesktop-Portable-0.2.0.exe` | Testada (19/19 E2E no executável); **não instalada** sobre a V1; superada pela 0.3.0 |
-| V2 0.3.0 | branch `feature/v2-automacao-juridica`; `dist/JurisDesktop-Setup-0.3.0.exe` e `dist/JurisDesktop-Portable-0.3.0.exe` | Testada (27/27 E2E no executável; abre a cópia do banco real com 70 processos); **não instalada**: o instalador substitui a V1, e a decisão é do usuário |
+| V2 0.3.0 | branch `feature/v2-automacao-juridica`; `dist/JurisDesktop-Setup-0.3.0.exe` e `dist/JurisDesktop-Portable-0.3.0.exe` | Testada (27/27 E2E no executável; abre a cópia do banco real com 70 processos); **não instalada**: o instalador substitui a V1, e a decisão é do usuário; portátil em uso pelo usuário; superada pela 0.4.0 |
+| V2 0.4.0 | branch `feature/v2-automacao-juridica`; `dist/JurisDesktop-Setup-0.4.0.exe` e `dist/JurisDesktop-Portable-0.4.0.exe`; portátil em `JurisDesktop-releases\v0.4.0\` | Testada (29/29 E2E no executável). Banco v4 (só tabelas novas; a V1 continua abrindo). **Não instalada** |
 
 ## 2. Implementado e testado na V2
 - **Descoberta de processos pela OAB:**
@@ -28,6 +29,13 @@ _Atualizado em 03/11/2026 (V2 em andamento + SaaS multiescritórios; executável
   - processos pelos números CNJ, com motivo e pré-marcação só dos prováveis processos do cliente;
   - planilha de clientes e modelos .docx; MPF fora por padrão.
   Revisão antes de cadastrar, sem duplicar. O cliente guarda a referência da pasta ("Abrir pasta"). Migração v3 aditiva (`clients.pasta`, `importacoes`).
+- **Intimações por e-mail** (Publicações → "Intimações por e-mail"):
+  - cada advogado cadastra o próprio e-mail; o servidor é sugerido pelo domínio ou pelo MX;
+  - lê só os remetentes da lista (`jus.br` e serviços de recorte), em modo somente leitura e com conexão cifrada;
+  - a senha fica cifrada pelo Windows;
+  - cada aviso vira publicação com resumo e pendência de prazo;
+  - verificação automática a cada 15 minutos. Ver `docs/EMAIL_INTIMACOES.md`.
+- **WhatsApp e agentes no modo local:** a tela mostra onde fica o QR oficial da Meta e os passos que faltam (WhatsApp Business, Meta Business, app da Meta, servidor HTTPS). O app não gera QR.
 - **Colar lista de processos** (Processos → "Colar lista de processos"):
   - lê PJe/TRF, e-SAJ, eproc e PJe-JT;
   - revisão do lado e do nome do cliente;
@@ -60,11 +68,12 @@ _Atualizado em 03/11/2026 (V2 em andamento + SaaS multiescritórios; executável
 REA 6.8.0 instalado de forma isolada (Node portátil, sem scripts de instalação, sem setup global) e validado. Foram 65 evidências reais: 5 no nosso app e 60 na conta Jusfy do usuário. `REA_ANALISE_STATUS=CONCLUIDA_COM_LIMITES` (a fonte de dados do servidor da Jusfy e os iframes não são observáveis). Relatórios em `docs/REA/`.
 
 ## 4. Testes
-Código atual: **101 unitários** e **27 E2E** (T01–T20 no modo local; T21–T26 no modo escritório, incluindo WhatsApp e funil). O executável 0.3.0 passou nos mesmos 101 unitários e 27 E2E (0.2.0: 56 e 19). Detalhes em `docs/RESULTADOS_TESTES.md`.
+Código atual: **111 unitários** e **29 E2E** (T01–T20, T27–T31 no modo local; T21–T26 no modo escritório). O executável 0.4.0 passou em 29/29 E2E (0.3.0: 27; 0.2.0: 19). Detalhes em `docs/RESULTADOS_TESTES.md`.
 
 ## 5. Não testado / pendente
 - Varredura real pela OAB 411056/SP no DJEN de produção: **executada** em 02/11/2026, com 365/365 dias, 118 processos e 15/15 dos recentes da Jusfy encontrados. A cobertura continua limitada ao DJEN.
-- Instalação do 0.3.0 sobre a V1 instalada (substitui a V1; os dados ficam). Até lá, a versão portátil 0.3.0 roda sem instalar.
+- Instalação do 0.4.0 sobre a V1 instalada (substitui a V1; os dados ficam). Até lá, a versão portátil 0.4.0 roda sem instalar.
+- Leitura de uma caixa de e-mail real (depende do cadastro pelo usuário). Outlook/Hotmail/Microsoft 365 exigem login pelo navegador (OAuth), ainda não implementado.
 - Itens planejados da V2: ver `PROXIMAS_TAREFAS.md` e `docs/REA/COMPARATIVO_JUSFY_JURISDESKTOP.md`.
 
 ## 6. Ferramentas locais (fora do Git)

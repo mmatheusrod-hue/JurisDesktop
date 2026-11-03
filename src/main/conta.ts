@@ -115,6 +115,11 @@ export class Conta {
     return this.cfg.modo
   }
 
+  /** Dono dos dados pessoais deste computador (ex.: e-mails cadastrados): o usuário logado no modo escritório; '' no modo local. */
+  get usuarioId(): string {
+    return this.cfg.modo === 'escritorio' ? this.me?.usuario.id ?? '' : ''
+  }
+
   // ── HTTP com o control plane ────────────────────────────────────────────
   private async req<T = any>(method: string, path: string, body?: unknown): Promise<T> {
     let r: Response

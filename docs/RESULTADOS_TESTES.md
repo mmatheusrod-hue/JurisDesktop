@@ -319,3 +319,35 @@ Executáveis reconstruídos com tudo o que está no código: pendências de conf
 | `dist/JurisDesktop-Portable-0.3.0.exe` | `549aa0feca685330384427461bb335fa75d21fb0ffbe4a31901192dc335cf055` |
 
 **Não executado:** instalação do 0.3.0 sobre a V1 instalada. O instalador usa o mesmo `appId` da V1, por isso **substitui** a V1 instalada quando é executado. A decisão de instalar fica com o usuário. Os dados não são apagados (`deleteAppDataOnUninstall: false`), e o banco do usuário já está no esquema v3 com backups. A versão portátil roda sem instalar e usa os mesmos dados.
+
+# V2 — versão 0.4.0 (03/11/2026): intimações por e-mail e WhatsApp no modo local
+
+**Intimações por e-mail:** cada advogado cadastra o próprio e-mail, e o app lê só os avisos de tribunais, sem alterar a caixa. Detalhes em `docs/EMAIL_INTIMACOES.md`.
+
+**WhatsApp e agentes no modo local:** a tela mostra onde fica o QR **oficial** da Meta e os 5 passos que faltam. O app não gera QR.
+
+| Verificação | Resultado |
+|---|---|
+| `npm run typecheck` | sem erros |
+| Unitários | **111/111**, sendo 10 novos em `tests/unit/email.test.ts` |
+| E2E no Electron de desenvolvimento | **29/29** (novos: T30 e-mail, T31 WhatsApp local) |
+| E2E no executável `dist/win-unpacked/JurisDesktop.exe` 0.4.0 | **29/29** |
+| Executável 0.4.0 sobre uma **cópia** do banco real | esquema v3 → v4 com backup automático pre-migracao-v3-para-v4; 70 processos e 33 clientes preservados; integrity_check ok; cópia apagada |
+
+**O que os testes de e-mail provam** (servidor IMAP falso em 127.0.0.1, e-mails fictícios):
+- **Caixa só lida:** aberta com `EXAMINE`, sem nenhum comando de alteração (`SELECT`, `STORE`, `EXPUNGE`, `MOVE`, `COPY`, `APPEND`, `DELETE`).
+- **Só tribunais:** o corpo é baixado apenas dos remetentes da lista; e-mail de cliente e aviso fora do período nunca são baixados.
+- **Senha protegida:** cifrada pelo cofre do Windows (DPAPI), fora da interface e fora dos comandos registrados. Senha errada é recusada sem aparecer na mensagem.
+- **Separação por processo:** um resumo diário com 2 processos vira 2 publicações, cada uma com o seu trecho. Número com dígito verificador errado é ignorado.
+- **Leitura completa:** PDF anexo e e-mail encaminhado também são lidos.
+- **Processo cadastrado:** gera movimentação "Aviso por e-mail" e pendência de conferência de 15 dias úteis, contada da data do e-mail, com aviso para conferir a data oficial.
+- **Sem duplicar:** a segunda verificação não baixa nem duplica nada; um e-mail novo entra.
+- **Separação entre advogados:** cada um vê só os seus e-mails.
+- **Conexão:** sem TLS é recusada fora do 127.0.0.1; servidor sem AUTH=PLAIN usa LOGIN com aspas escapadas.
+
+| Arquivo | SHA-256 |
+|---|---|
+| `dist/JurisDesktop-Setup-0.4.0.exe` | `ec454e5c6ddc77312575c83ea74697acb1fbd03a18a5c8b70b508765aa88fd9d` |
+| `dist/JurisDesktop-Portable-0.4.0.exe` | `ba741e2501408a523d76b188028c90176148487ab1b613bb28fea2cfb80fa5ae` |
+
+**Não testado com servidor real:** leitura de uma caixa de e-mail real. Depende de o usuário cadastrar o e-mail e a senha de app na tela; a senha nunca passa pelo chat.

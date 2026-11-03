@@ -241,6 +241,40 @@ const MIGRATIONS: string[] = [
     resumo TEXT NOT NULL,
     created_at TEXT NOT NULL
   );
+  `,
+  // v4 — intimações por e-mail (somente tabelas novas). A senha fica na tabela secrets, cifrada pelo sistema operacional.
+  `
+  CREATE TABLE email_accounts (
+    id INTEGER PRIMARY KEY,
+    email TEXT NOT NULL,
+    host TEXT NOT NULL,
+    porta INTEGER NOT NULL DEFAULT 993,
+    usuario TEXT NOT NULL,
+    dono TEXT NOT NULL DEFAULT '',
+    ativo INTEGER NOT NULL DEFAULT 1,
+    remetentes TEXT NOT NULL,
+    dias_iniciais INTEGER NOT NULL DEFAULT 30,
+    uid_validity TEXT,
+    ultimo_uid INTEGER NOT NULL DEFAULT 0,
+    ultima_verificacao TEXT,
+    ultimo_status TEXT,
+    ultima_mensagem TEXT,
+    total_avisos INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE (email, dono)
+  );
+  CREATE TABLE email_mensagens (
+    account_id INTEGER NOT NULL REFERENCES email_accounts(id) ON DELETE CASCADE,
+    message_id TEXT NOT NULL,
+    uid INTEGER,
+    data TEXT,
+    remetente TEXT,
+    assunto TEXT,
+    publicacoes INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (account_id, message_id)
+  );
   `
 ]
 

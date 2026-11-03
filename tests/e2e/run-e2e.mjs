@@ -598,6 +598,74 @@ await close()
   } catch {}
 }
 
+// 30–31 ─ Intimações por e-mail (servidor IMAP FALSO em 127.0.0.1, sem TLS só em teste, e-mails fictícios) e WhatsApp no modo local
+{
+  const { iniciarImapFalso } = await import('../imapFalso.mjs')
+  const { DatabaseSync } = await import('node:sqlite')
+  const SENHA_IMAP = 'senha-de-app-ficticia-e2e'
+  const imap = await iniciarImapFalso({ usuario: 'advogado.teste@exemplo.test', senha: SENHA_IMAP })
+  const P_EMAIL = cnj('5004321', '2026', '4', '03', '6112')
+  const agoraIso = new Date().toISOString()
+  imap.adicionar({ de: 'Sistema PJe <naoresponda@trf3.jus.br>', assunto: 'Aviso de intimação', data: agoraIso, messageId: '<e2e-1@trf3.jus.br>', texto: `Processo ${P_EMAIL}
+Fica a parte autora intimada para, no prazo de 15 (quinze) dias, manifestar-se sobre o laudo pericial.` })
+  imap.adicionar({ de: 'Cliente <cliente@exemplo.test>', assunto: `Pergunta sobre ${P_EMAIL}`, data: agoraIso, messageId: '<e2e-2@exemplo.test>', texto: 'E-mail pessoal: não deve ser baixado.' })
+  await launch([], { JURIS_IMAP_SEM_TLS: '1' })
+  await step('T30', 'Intimações por e-mail: senha cifrada, leitura só de remetentes de tribunais sem alterar a caixa, publicação com resumo e pendência, sem duplicar', async () => {
+    await apiOk('processes.create', { numero_cnj: P_EMAIL })
+    await nav('Publicações')
+    await page.getByRole('button', { name: 'Cadastrar e-mail' }).click()
+    await page.locator('#email-conta').fill('advogado.teste@exemplo.test')
+    await page.locator('#email-senha').click()
+    await page.getByLabel('Orientação do provedor').waitFor()
+    await page.locator('#email-senha').fill(SENHA_IMAP)
+    await page.locator('#email-host').fill('127.0.0.1')
+    await page.getByLabel('Porta').fill(String(imap.porta))
+    await page.getByRole('button', { name: 'Testar e salvar' }).click()
+    await page.getByText('1 e-mail(s) de tribunais lido(s): 1 aviso(s) novo(s), 1 em processos cadastrados', { exact: false }).first().waitFor({ timeout: 30000 })
+    if (JSON.stringify(imap.baixados()) !== '[1]') throw new Error('baixou e-mails fora da lista: ' + JSON.stringify(imap.baixados()))
+    if (imap.alteracoes().length) throw new Error('alterou a caixa: ' + imap.alteracoes().join(', '))
+    if (!imap.comandos.some((c) => /^EXAMINE/i.test(c))) throw new Error('não abriu em modo leitura')
+    // Senha: não volta para a tela nem fica em texto puro no banco.
+    const contas = await apiOk('email.contas')
+    const visivel = JSON.stringify(contas) + (await page.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }) + document.body.innerText))
+    if (visivel.includes(SENHA_IMAP)) throw new Error('senha visível na interface')
+    const bd = new DatabaseSync(join(DATA, 'juris.db'), { readOnly: true })
+    const seg = bd.prepare("SELECT value FROM secrets WHERE key LIKE 'email.senha.%'").all()
+    bd.close()
+    if (seg.length !== 1 || seg[0].value.includes(SENHA_IMAP) || Buffer.from(seg[0].value, 'base64').toString('latin1').includes(SENHA_IMAP)) throw new Error('senha não cifrada')
+    // Publicação com selo "e-mail", resumo organizado e aviso sobre a data.
+    const linha = page.locator('tr', { hasText: P_EMAIL }).first()
+    await linha.getByText('e-mail', { exact: true }).waitFor()
+    await linha.click()
+    await page.getByLabel('Resumo da intimação').waitFor()
+    await page.getByText('Aviso recebido por e-mail: a data mostrada é a do e-mail').waitFor()
+    await shot('30-intimacao-por-email')
+    await closeDialogs()
+    const pend = await apiOk('deadlines.pendencias')
+    const p = pend.find((x) => x.fonte === 'email')
+    if (!p || !p.sugestoes.some((s) => s.dias === 15)) throw new Error('pendência de conferência não criada: ' + JSON.stringify(pend.map((x) => x.fonte)))
+    // Verificar de novo não duplica nem baixa nada.
+    await page.locator('[aria-label="E-mail advogado.teste@exemplo.test"]').getByRole('button', { name: 'Verificar', exact: true }).click()
+    await page.getByText('Nenhum e-mail novo dos remetentes da lista.').first().waitFor({ timeout: 30000 })
+    const pubs = (await apiOk('publications.list', {})).filter((x) => x.fonte.startsWith('email'))
+    if (pubs.length !== 1 || imap.baixados().length !== 1) throw new Error(`duplicou: ${pubs.length} publicação(ões), ${imap.baixados().length} download(s)`)
+    return `caixa aberta com EXAMINE; 1 de 2 e-mails baixado (o do cliente não); ${imap.comandos.length} comandos, nenhum de alteração; senha cifrada (DPAPI) e fora da interface; publicação "e-mail" com resumo, aviso de data e pendência de 15 dias; 2ª verificação sem duplicar`
+  })
+  await step('T31', 'WhatsApp no modo local: mostra onde fica o QR oficial da Meta e o que falta, sem QR falso', async () => {
+    await nav('WhatsApp e agentes')
+    await page.getByRole('heading', { name: 'WhatsApp e agentes' }).waitFor()
+    await page.getByText('é o da própria Meta', { exact: false }).first().waitFor()
+    const passos = await page.getByLabel('Passos para conectar o WhatsApp').locator('li').count()
+    if (passos !== 5) throw new Error('passos: ' + passos)
+    const qr = await page.locator('main canvas, main img[alt*="QR" i], main svg[aria-label*="QR" i]').count()
+    if (qr) throw new Error('QR exibido no modo local')
+    await shot('31-whatsapp-modo-local')
+    return '5 passos (WhatsApp Business, Meta Business, app da Meta, servidor HTTPS, conectar) e nenhum QR gerado pelo app'
+  })
+  await close()
+  await imap.fechar()
+}
+
 // 21–24 ─ Modo escritório (SaaS): control plane real em 127.0.0.1, e-mail e provedor de IA SIMULADOS, dados DEMO
 {
   const { spawn } = await import('node:child_process')

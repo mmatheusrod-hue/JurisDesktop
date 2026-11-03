@@ -7,6 +7,7 @@ import { ContaFlow, type ContaEstado } from './pages/Conta'
 import { Integracoes } from './pages/Integracoes'
 import { Equipe } from './pages/Equipe'
 import { WhatsApp } from './pages/WhatsApp'
+import { WhatsAppLocal } from './pages/WhatsAppLocal'
 import { Importacao } from './pages/Importacao'
 import { Descoberta } from './pages/Descoberta'
 import { call, onEvent, startupInfo } from './api'
@@ -78,6 +79,9 @@ const NAV: { id: PageId; label: string; icon: any; section?: string }[] = [
   { id: 'configuracoes', label: 'Configurações', icon: Settings }
 ]
 
+/** No modo local, o WhatsApp mostra onde aparece o QR oficial da Meta e o que falta para conectar. */
+const NAV_LOCAL: { id: PageId; label: string; icon: any; section?: string }[] = [{ id: 'whatsapp', label: 'WhatsApp e agentes', icon: MessageCircle, section: 'Atendimento' }]
+
 /** Itens que só existem no modo escritório (conta com login). */
 const NAV_ESCRITORIO: { id: PageId; label: string; icon: any; section?: string }[] = [
   { id: 'whatsapp', label: 'WhatsApp e atendimento', icon: MessageCircle, section: 'Escritório e equipe' },
@@ -87,7 +91,7 @@ const NAV_ESCRITORIO: { id: PageId; label: string; icon: any; section?: string }
 
 function Shell({ profile, integrity, onProfile, conta }: { profile: Profile; integrity: string; onProfile: (p: Profile) => void; conta: ContaEstado }) {
   const esc = conta.escritorioAtivo
-  const navItens = esc ? [...NAV, ...NAV_ESCRITORIO] : NAV
+  const navItens = esc ? [...NAV, ...NAV_ESCRITORIO] : [...NAV, ...NAV_LOCAL]
   const [route, setRoute] = useState<Route>({ page: 'dashboard' })
   const [refreshKey, setRefreshKey] = useState(0)
   const [drawer, setDrawer] = useState(false)
@@ -246,7 +250,7 @@ function Page({ route, profile, onProfile, conta }: { route: Route; profile: Pro
     case 'importacao':
       return <Importacao />
     case 'whatsapp':
-      return esc ? <WhatsApp permissoes={esc.permissoes} /> : <Dashboard profile={profile} />
+      return esc ? <WhatsApp permissoes={esc.permissoes} /> : <WhatsAppLocal />
     case 'integracoes':
       return esc ? <Integracoes permissoes={esc.permissoes} /> : <Dashboard profile={profile} />
     case 'equipe':

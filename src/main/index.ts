@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs'
 import { AppContext } from './context'
 import { AppError, integrityCheck } from './db'
 import { createApi, runAutoBackup } from './api'
-import { startScheduler, runAlertCheck, notify, startDjenMonitor, checkDjenMonitor } from './scheduler'
+import { startScheduler, runAlertCheck, notify, startDjenMonitor, checkDjenMonitor, startEmailMonitor, checkEmailMonitor } from './scheduler'
 import { seedTemplates } from './store/extras'
 import { markInterruptedRuns } from './store/discovery'
 import { getSetting } from './store/core'
@@ -66,10 +66,12 @@ async function boot() {
   createTray()
   startScheduler(ctx)
   startDjenMonitor(ctx)
+  if (!testMode) startEmailMonitor(ctx, () => conta.usuarioId)
   powerMonitor.on('resume', () => {
     if (!ctx) return
     safe(() => runAlertCheck(ctx!))
     checkDjenMonitor(ctx).catch((e) => log('error', 'Falha no monitor DJEN', e))
+    if (!testMode) checkEmailMonitor(ctx, conta.usuarioId).catch((e) => log('error', 'Falha na verificação de e-mail', e))
   })
 
   if (!testMode) setTimeout(() => safe(() => runAutoBackup(ctx!)), 15000)

@@ -200,11 +200,13 @@ export function upsertPublications(
 /** Registra a publicação como movimentação do processo vinculado (sem duplicar). */
 export function registrarPublicacaoNoProcesso(db: DB, pub: Publication): boolean {
   if (!pub.process_id) return false
+  // Aviso recebido por e-mail: a data é a do e-mail (não é a disponibilização no DJEN), por isso a fonte é outra.
+  const porEmail = pub.fonte.startsWith('email')
   return addMovement(db, pub.process_id, {
     data: pub.data_disponibilizacao,
-    descricao: `Publicação/comunicação (${pub.tipo ?? 'DJEN'})`,
+    descricao: porEmail ? `Aviso por e-mail (${pub.tipo ?? 'comunicação'})` : `Publicação/comunicação (${pub.tipo ?? 'DJEN'})`,
     complemento: pub.texto.slice(0, 2000),
-    fonte: 'djen'
+    fonte: porEmail ? 'email' : 'djen'
   }).inserted
 }
 

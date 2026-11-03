@@ -10,6 +10,9 @@ import { insertAlerts, markAlertsNotified } from './store/prazos'
 import { getSetting } from './store/core'
 import { contarPendencias } from './store/conferencia'
 import { log } from './services/logger'
+import { verificarConta, type ResultadoEmail } from './services/emailMonitor'
+import { listarContas, chaveSenha } from './store/email'
+import { getSecret } from './services/secrets'
 
 export function runAlertCheck(ctx: AppContext, now: Date = new Date()) {
   const db = ctx.db
@@ -122,6 +125,53 @@ export function startScheduler(ctx: AppContext): () => void {
   }
   const first = setTimeout(tick, 3000)
   const interval = setInterval(tick, 5 * 60 * 1000)
+  return () => {
+    clearTimeout(first)
+    clearInterval(interval)
+  }
+}
+
+/** Em teste, o servidor IMAP simulado (127.0.0.1) pode ser sem TLS. */
+export function imapSemTls(ctx: AppContext): boolean {
+  return ctx.testMode && process.env.JURIS_IMAP_SEM_TLS === '1'
+}
+
+let emailRunning = false
+
+/** Verifica as caixas de e-mail de intimações ativas do usuário atual (ou só uma, se informada) e notifica avisos novos. */
+export async function checkEmailMonitor(ctx: AppContext, dono: string, o: { contaId?: number; force?: boolean } = {}): Promise<ResultadoEmail[] | null> {
+  if (emailRunning) return null
+  emailRunning = true
+  try {
+    const db = ctx.db
+    const contas = listarContas(db, dono).filter((c) => (o.contaId ? c.id === o.contaId : c.ativo))
+    const out: ResultadoEmail[] = []
+    for (const c of contas) {
+      if (!o.force && c.ultima_verificacao && Date.now() - Date.parse(c.ultima_verificacao) < 10 * 60 * 1000) continue
+      const r = await verificarConta(db, c, getSecret(db, chaveSenha(c.id)), { semTls: imapSemTls(ctx) })
+      log('info', `E-mail de intimações #${c.id}: ${r.status}, ${r.novas} aviso(s) novo(s)`)
+      if (r.alerta && getSetting(ctx.db, 'notificacoes.ativas', true)) {
+        notify(ctx, r.alerta.titulo, r.alerta.mensagem)
+        markAlertsNotified(ctx.db, [r.alerta.id])
+      }
+      out.push({ ...r, alerta: undefined })
+    }
+    if (out.some((r) => r.novas > 0)) {
+      ctx.emit('alerts-changed')
+      ctx.emit('data-changed')
+    }
+    return out
+  } finally {
+    emailRunning = false
+  }
+}
+
+export function startEmailMonitor(ctx: AppContext, dono: () => string): () => void {
+  const tick = () => {
+    checkEmailMonitor(ctx, dono()).catch((e) => log('error', 'Falha na verificação de e-mail', e))
+  }
+  const first = setTimeout(tick, 30000)
+  const interval = setInterval(tick, 15 * 60 * 1000)
   return () => {
     clearTimeout(first)
     clearInterval(interval)

@@ -42,4 +42,14 @@ Concluído: V1 preservada; REA validado e Jusfy investigada (docs/REA); descober
 - Vincular cliente aos 26 processos sem cliente: 25 do e-SAJ (a lista não traz partes) e 1 com duas empresas.
 - Conferir os clientes sugeridos onde o escritório pode estar no polo passivo; hoje só a ação penal do MPF está nesse polo.
 - Revisar e importar a pasta "Serviços Matheus" na tela "Importar pasta". Ela reaproveita os clientes de mesmo nome, sem duplicar.
-- Decidir quando instalar o 0.3.0 (substitui a V1 instalada; os dados e backups ficam). A versão portátil 0.3.0 pode ser usada antes.
+- Decidir quando instalar o 0.4.0 (substitui a V1 instalada; os dados e backups ficam). A versão portátil 0.4.0 pode ser usada antes.
+- Cadastrar o e-mail de intimações em Publicações → "Intimações por e-mail". No Gmail, com senha de app.
+- WhatsApp com agentes, que depende do usuário:
+  - número no app WhatsApp Business;
+  - conta Meta Business;
+  - app na Meta com Embedded Signup (informar App ID e ID de configuração, nunca o App Secret no chat);
+  - decisão sobre o servidor HTTPS público para os webhooks.
+
+## Próximas tarefas técnicas (03/11/2026)
+- Login Microsoft (OAuth) para Outlook/Hotmail/Microsoft 365 no e-mail de intimações. Exige registrar um app no Azure.
+- Login Google (OAuth) como alternativa à senha de app do Gmail.
