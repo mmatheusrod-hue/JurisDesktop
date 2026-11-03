@@ -561,6 +561,37 @@ await close()
     if (foto() !== antes) throw new Error('a pasta de origem foi alterada')
     return '3 clientes cadastrados (um com nome preenchido na revisão), 2 processos do cliente, precedente citado e pasta do MPF fora; pasta do cliente vinculada; origem intacta'
   })
+  await step('T29', 'Colar lista de processos (PJe, e-SAJ, PJe-JT): leitura, revisão do cliente, audiência na agenda e sem duplicar', async () => {
+    const L1 = cnj('5007001', '2026', '4', '03', '6325')
+    const L2 = cnj('1007002', '2025', '8', '26', '0453')
+    const L3 = cnj('0017003', '2025', '5', '15', '0090')
+    const lista = `${L1}\t\t\n1ª Vara Gabinete JEF Fictícia\n21/10/2026\nPROCEDIMENTO DO JUIZADO ESPECIAL CÍVEL\nROSA LISTA FICTICIA\nINSTITUTO NACIONAL DO SEGURO SOCIAL - INSS\nConclusos para despacho\nForo de Cidade Fictícia\n\n* [${L2}](https://esaj.exemplo/x)\nUsucapião\nUsucapião Extraordinária\nRecebido em:\n10/09/2025 - 2ª Vara\n\nProcesso ATOrd ${L3} ATOrd ${L3} \npartes:TOMAS LISTA FICTICIO x EMPRESA LISTA FICTICIA LTDA\nAudiência em: 15/02/2099 10:45\nÓrgão Julgador Colegiado CON1 - FictíciaCON1 - Fictícia\tData da Audiência --\tData da Autuação 12/08/202512/08/2025\tAbrir o Peticionar, processo ${L3}`
+    await nav('Processos')
+    await page.getByRole('button', { name: 'Colar lista de processos' }).click()
+    await page.getByLabel('Lista de processos').fill(lista)
+    await page.getByRole('button', { name: 'Ler lista' }).click()
+    await page.getByRole('table', { name: 'Processos da lista' }).waitFor()
+    if ((await page.getByLabel(`Cliente de ${L1}`).inputValue()) !== 'Rosa Lista Ficticia') throw new Error('cliente sugerido errado')
+    await page.getByLabel(`Cliente de ${L2}`).fill('Cliente Usucapiao Ficticio')
+    await shot('29-colar-lista-revisao')
+    await page.getByRole('button', { name: 'Cadastrar 3 processo(s)' }).click()
+    await page.getByLabel('Resultado do cadastro em lote').waitFor()
+    const procs = await apiOk('processes.list', {})
+    const d = (c) => c.replace(/\D/g, '')
+    for (const c of [L1, L2, L3]) if (!procs.some((p) => p.numero_cnj === d(c))) throw new Error('processo não cadastrado ' + c)
+    const p3 = procs.find((p) => p.numero_cnj === d(L3))
+    if (p3.cliente_nome !== 'Tomas Lista Ficticio' || p3.parte_contraria !== 'Empresa Lista Ficticia Ltda') throw new Error('partes do PJe-JT erradas: ' + JSON.stringify(p3))
+    const eventos = await apiOk('agenda.items', '2099-02-01', '2099-02-28')
+    if (!JSON.stringify(eventos).includes(L3)) throw new Error('audiência não foi para a agenda')
+    // Colar de novo não duplica.
+    await page.getByRole('button', { name: 'Fechar' }).last().click()
+    const antesN = (await apiOk('processes.list', {})).length
+    const r2 = await apiOk('processos.lerLista', lista)
+    if (r2.itens.filter((i) => i.processoId).length !== 3) throw new Error('não reconheceu processos já cadastrados')
+    await apiOk('processos.importarLista', r2.itens.map((i) => ({ numero: i.numero, cliente: i.clienteSugerido, lado: i.ladoSugerido })))
+    if ((await apiOk('processes.list', {})).length !== antesN) throw new Error('duplicou processos')
+    return '3 processos de 3 formatos cadastrados; cliente sugerido pela parte e preenchido na revisão; parte contrária e audiência na agenda; colar de novo não duplica'
+  })
   await close()
   try {
     rmSync(IMP, { recursive: true, force: true })

@@ -33,6 +33,10 @@ import { listConnectors } from './connectors/registry'
 import { resumirComVencimentos, textoDaMovimentacao, INSTRUCAO_EXPLICAR } from './services/resumo'
 import { analisarPasta, type PropostaInterna } from './services/importacaoPasta'
 import { aplicarImportacao, type SelecaoImportacao } from './store/importacao'
+import { prepararLista, importarListaProcessos, type ItemProposto, type SelecaoLista } from './store/listaProcessos'
+
+/** Última lista de processos colada (lida no processo principal; a tela só envia a seleção). */
+let listaColada: ItemProposto[] | null = null
 import { homedir } from 'node:os'
 import { readdirSync, existsSync } from 'node:fs'
 
@@ -586,6 +590,19 @@ export function createApi(ctx: AppContext, conta: Conta) {
     'importacao.importar': (sel: SelecaoImportacao) => {
       if (!importacao.interna) throw new AppError('SEM_ANALISE', 'Analise a pasta antes de importar.')
       const r = aplicarImportacao(db(), importacao.interna, sel)
+      ctx.emit('data-changed')
+      return r
+    },
+    'processos.lerLista': (texto: string) => {
+      if (typeof texto !== 'string' || !texto.trim()) throw new AppError('TEXTO_VAZIO', 'Cole a lista de processos.')
+      const r = prepararLista(db(), texto.slice(0, 2_000_000))
+      listaColada = r.itens
+      return r
+    },
+    'processos.importarLista': (sel: SelecaoLista[], o?: { criarAudiencias?: boolean }) => {
+      if (!listaColada) throw new AppError('SEM_LISTA', 'Leia a lista antes de cadastrar.')
+      const r = importarListaProcessos(db(), listaColada, sel, { criarAudiencias: o?.criarAudiencias !== false })
+      listaColada = null
       ctx.emit('data-changed')
       return r
     },

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Plus, RefreshCw, Upload, Pencil, Trash2, ArrowLeft, Lightbulb, CheckCheck, Scale, Info, Radar } from 'lucide-react'
+import { Plus, RefreshCw, Upload, Pencil, Trash2, ArrowLeft, Lightbulb, CheckCheck, Scale, Info, Radar, ClipboardList } from 'lucide-react'
+import { ColarLista } from './ColarLista'
 import { call } from '../api'
 import { Card, Empty, Loading, ErrorNote, PageHeader, useNav, Modal, Badge, SyncBadge, Tabs, Field, useToast, UrgencyBadge, ConfirmBadge } from '../ui'
 import { useAsync, formatCnj, formatBR, fmtDateTime, fmtMoney, todayLocal, useDebounced, relDays } from '../lib'
@@ -18,6 +19,7 @@ export function Processos() {
   const [sync, setSync] = useState('')
   const dq = useDebounced(q)
   const [form, setForm] = useState(false)
+  const [colar, setColar] = useState(false)
   const [importing, setImporting] = useState<any>(null)
   const [busy, setBusy] = useState(false)
   useEffect(() => {
@@ -58,6 +60,7 @@ export function Processos() {
         <button className="btn" onClick={() => go({ page: 'descoberta' })}><Radar size={15} /> Descobrir pela OAB</button>
         <button className="btn" onClick={importar}><Upload size={15} /> Importar CSV</button>
         <button className="btn" onClick={syncAll} disabled={busy}><RefreshCw size={15} className={busy ? 'spin' : ''} /> {busy ? 'Consultando…' : 'Atualizar ativos (DataJud)'}</button>
+        <button className="btn" onClick={() => setColar(true)}><ClipboardList size={15} /> Colar lista de processos</button>
         <button className="btn btn-primary" onClick={() => setForm(true)}><Plus size={15} /> Cadastrar processo</button>
       </PageHeader>
       <div className="toolbar">
@@ -93,6 +96,7 @@ export function Processos() {
           </div>
         )}
       </Card>
+      {colar && <ColarLista onClose={() => setColar(false)} onDone={() => { reload(); refresh() }} />}
       {form && <ProcessForm onClose={() => setForm(false)} onSaved={(p) => { reload(); refresh(); go({ page: 'processo', id: p.id }) }} />}
       {importing && (
         <Modal title={`Importação de ${importing.arquivo}`} onClose={() => setImporting(null)} footer={<button className="btn btn-primary" onClick={() => setImporting(null)}>Fechar</button>}>
