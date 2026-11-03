@@ -27,6 +27,7 @@ import { getSecret, setSecret, hasSecret, secretsAvailable } from './services/se
 import { askAssistant, AI_PROVIDERS, type AiProvider } from './services/ai'
 import { runAlertCheck, checkDjenMonitor, djenBase, notify } from './scheduler'
 import * as disc from './store/discovery'
+import { pendenciasConferencia } from './store/conferencia'
 import { listConnectors } from './connectors/registry'
 import { runDiscovery, type DiscoveryProgress } from './services/discovery'
 
@@ -259,6 +260,7 @@ export function createApi(ctx: AppContext) {
     'deadlines.calc': (input: Omit<DeadlineCalcInput, 'calendario'> & { calendario?: Partial<DeadlineCalcInput['calendario']> }) =>
       calcularPrazo({ ...input, calendario: pz.calendarConfig(db(), input.calendario ?? {}) }),
     'deadlines.suggest': (texto: string) => sugerirPrazos(texto),
+    'deadlines.pendencias': (limit?: number) => pendenciasConferencia(db(), limit),
 
     // ───────── Tarefas ─────────
     'tasks.list': (f?: Parameters<typeof pz.listTasks>[1]) => pz.listTasks(db(), f),

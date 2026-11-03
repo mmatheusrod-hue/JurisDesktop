@@ -1,127 +1,134 @@
 {
-  "quando": "2026-11-02T21:11:44.519Z",
+  "quando": "2026-11-03T01:08:33.967Z",
   "alvo": "electron-dev",
   "online": false,
-  "total": 17,
-  "aprovados": 17,
+  "total": 18,
+  "aprovados": 18,
   "resultados": [
     {
       "id": "T01",
       "nome": "Primeira execução exibe apenas OAB e UF e abre o painel",
       "ok": true,
-      "ms": 1381,
+      "ms": 1486,
       "detalhe": "sem login/senha; validação de campo obrigatório; painel com estado vazio"
     },
     {
       "id": "T02",
       "nome": "Reabertura vai direto ao painel com o perfil salvo",
       "ok": true,
-      "ms": 235,
+      "ms": 110,
       "detalhe": "perfil persistido no SQLite local"
     },
     {
       "id": "T03",
       "nome": "Cadastro, validação e edição de cliente",
       "ok": true,
-      "ms": 1002,
+      "ms": 959,
       "detalhe": "CPF inválido rejeitado; cliente criado e editado"
     },
     {
       "id": "T04",
       "nome": "Cadastro de processo por número CNJ e consulta",
       "ok": true,
-      "ms": 797,
+      "ms": 777,
       "detalhe": "0001234-03.2026.8.26.0100 → TJSP; dígito inválido rejeitado; duplicidade bloqueada"
     },
     {
       "id": "T05",
       "nome": "Movimentação manual e sugestão de prazo (Central Inteligente)",
       "ok": true,
-      "ms": 761,
+      "ms": 766,
       "detalhe": "sugestões: apelação e embargos; movimentação marcada como analisada"
     },
     {
       "id": "T06",
       "nome": "Prazo judicial com cálculo sugerido, confirmação e histórico",
       "ok": true,
-      "ms": 5690,
+      "ms": 5604,
       "detalhe": "vencimento sugerido 2026-11-25 (15 dias úteis); duplicidade bloqueada; confirmação com fonte e histórico"
     },
     {
       "id": "T07",
       "nome": "Alertas: prazo vencendo hoje gera alerta crítico persistente e notificação",
       "ok": true,
-      "ms": 1114,
+      "ms": 1049,
       "detalhe": "notificação do Windows emitida (2); sem duplicidade; D+1 gerou 1 alerta(s) de vencido; faixa some após ciência"
     },
     {
       "id": "T08",
       "nome": "Cumprimento exige evidência",
       "ok": true,
-      "ms": 263,
+      "ms": 216,
       "detalhe": "cumprimento registrado com evidência"
     },
     {
       "id": "T09",
       "nome": "Tarefas: criação, edição e conclusão (separadas dos prazos)",
       "ok": true,
-      "ms": 416,
+      "ms": 398,
       "detalhe": "tarefa criada, editada e concluída; não aparece entre prazos"
     },
     {
       "id": "T10",
       "nome": "Agenda: compromisso, visão mensal e exportação .ics",
       "ok": true,
-      "ms": 707,
+      "ms": 724,
       "detalhe": "4 itens exportados para .ics"
     },
     {
       "id": "T11",
       "nome": "Documentos: importação, geração por modelo (PDF e DOCX)",
       "ok": true,
-      "ms": 730,
-      "detalhe": "1 importado; PDF 35872 B e DOCX 10446 B gerados e salvos"
+      "ms": 698,
+      "detalhe": "1 importado; PDF 35872 B e DOCX 10447 B gerados e salvos"
     },
     {
       "id": "T12",
       "nome": "Calculadora com índices informados (sem internet) e memória",
       "ok": true,
-      "ms": 635,
+      "ms": 604,
       "detalhe": "R$ 1.000,00 → R$ 1.025,05; recusa calcular sem índice"
     },
     {
       "id": "T13",
       "nome": "Auditoria da rotina gera pendências priorizadas e PDF",
       "ok": true,
-      "ms": 611,
+      "ms": 594,
       "detalhe": "1 pendência(s): {\"critica\":0,\"alta\":1,\"media\":0,\"baixa\":0}"
     },
     {
       "id": "T14",
       "nome": "Backup íntegro e restauração",
       "ok": true,
-      "ms": 42,
+      "ms": 38,
       "detalhe": "backup 262144 B verificado; arquivo falso rejeitado; restauração devolveu o estado anterior"
     },
     {
       "id": "T18",
       "nome": "Monitoramento diário do DJEN: ativação, novas publicações, vínculo ao processo e alerta",
       "ok": true,
-      "ms": 2144,
+      "ms": 2187,
       "detalhe": "2 consulta(s) ao DJEN simulado; 2 novas (1 de outra OAB descartada); movimentação relevante no processo; alerta + notificação; sem duplicidade"
     },
     {
       "id": "T19",
       "nome": "Descoberta pela OAB: varredura de 30 dias, deduplicação, revisão e importação",
       "ok": true,
-      "ms": 1510,
+      "ms": 1554,
       "detalhe": "30 dias consultados (1 req/dia, OAB do perfil); 2 processos distintos (1 novo, 1 já cadastrado); importado com 1 movimentação(ões) de origem DJEN"
+    },
+    {
+      "id": "T20",
+      "nome": "Pendências de conferência: intimação do DJEN vira prazo sugerido só após revisão humana",
+      "ok": true,
+      "ms": 4764,
+      "detalhe": "2 pendência(s); sugestão Manifestação 15 dias úteis a partir da disponibilização → 2026-11-25; alerta diário de conferência; prazo só criado após revisão (não confirmado)"
     },
     {
       "id": "T15",
       "nome": "Sem internet: funções locais operam e integrações informam indisponibilidade",
       "ok": true,
-      "ms": 263,
+      "ms": 268,
       "detalhe": "DataJud: \"Sem acesso à API DataJud: Falha de rede: net::ERR_PROXY_CONNECTION_FAI…\"; DJEN: indisponível; cadastro local ok (#2); processo marcado \"indisponivel\""
     }
   ]

@@ -174,6 +174,7 @@ function Shell({ profile, integrity, onProfile }: { profile: Profile; integrity:
             else if (a.ref_tipo === 'tarefa') go({ page: 'tarefas' })
             else if (a.ref_tipo === 'evento') go({ page: 'agenda' })
             else if (a.ref_tipo === 'publicacao') go({ page: 'publicacoes' })
+            else if (a.ref_tipo === 'sistema' && a.chave.startsWith('conferencia:')) go({ page: 'prazos' })
           }}
           onCheck={async () => {
             const r = await call('alerts.check')
@@ -254,7 +255,7 @@ function AlertsDrawer({ alerts, onClose, onChanged, onOpen, onCheck }: { alerts:
             <div className="row small muted">
               <span>{fmtDateTime(a.created_at)}</span>
               <span className="spacer" />
-              {(a.ref_id || a.ref_tipo === 'publicacao') && <button className="link small" onClick={() => onOpen(a)}>Abrir</button>}
+              {(a.ref_id || a.ref_tipo === 'publicacao' || a.chave.startsWith('conferencia:')) && <button className="link small" onClick={() => onOpen(a)}>Abrir</button>}
               {!a.lido && <button className="btn btn-sm" onClick={() => markRead(a.id)}>Ciente</button>}
             </div>
           </div>

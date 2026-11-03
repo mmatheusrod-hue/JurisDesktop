@@ -59,6 +59,29 @@ function djenSimulado() {
   return { fetchFn, calls }
 }
 
+describe('Pendências de conferência de prazos', () => {
+  it('sugere prazo com vencimento a partir da disponibilização no DJEN e some ao marcar analisada', async () => {
+    const { pendenciasConferencia, contarPendencias } = await import('../../src/main/store/conferencia')
+    const p = core.createProcess(db, { numero_cnj: A })
+    const m = core.addMovement(db, p.id, {
+      data: '2026-11-03',
+      descricao: 'Publicação/comunicação (Intimação)',
+      complemento: 'Intime-se a parte autora para manifestação no prazo de 15 (quinze) dias.',
+      fonte: 'djen'
+    })
+    core.addMovement(db, p.id, { data: '2026-11-02', descricao: 'Juntada de petição', fonte: 'manual' })
+    const pend = pendenciasConferencia(db)
+    expect(pend).toHaveLength(1)
+    const s = pend[0].sugestoes.find((x) => x.tipo === 'manifestacao')!
+    expect(s).toMatchObject({ dias: 15, contagem: 'uteis', marcoTipo: 'disponibilizacao_dje', confianca: 'media' })
+    // disponibilização 03/11 → publicação 04/11 → 15 dias úteis (20/11 feriado) → 26/11/2026
+    expect(s.vencimento).toBe('2026-11-26')
+    expect(contarPendencias(db)).toBe(1)
+    core.setMovementAnalyzed(db, m.id, true)
+    expect(pendenciasConferencia(db)).toHaveLength(0)
+  })
+})
+
 describe('Migração da V1 para a V2 sem perda de dados', () => {
   it('reabre banco no esquema v1 com dados, preserva tudo e guarda backup pré-migração', async () => {
     const { readdirSync } = await import('node:fs')

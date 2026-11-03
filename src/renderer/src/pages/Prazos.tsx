@@ -5,7 +5,84 @@ import { Card, Empty, Loading, ErrorNote, PageHeader, UrgencyBadge, ConfirmBadge
 import { useAsync, formatCnj, formatBR, relDays, todayLocal, fmtDateTime, useDebounced, addDays } from '../lib'
 import { urgencia } from '../../../shared/prazos'
 import type { Deadline, DeadlineHistory } from '../../../shared/types'
-import { DeadlineForm, MemoriaTable, tipoLabel } from '../forms'
+import { DeadlineForm, MemoriaTable, tipoLabel, type DeadlinePrefill } from '../forms'
+
+/** Pendências de conferência: movimentações/publicações relevantes com prazo SUGERIDO, aguardando decisão humana. */
+function Pendencias({ onCriar }: { onCriar: (p: DeadlinePrefill) => void }) {
+  const { refreshKey, refresh, go } = useNav()
+  const toast = useToast()
+  const { data, reload } = useAsync(() => call('deadlines.pendencias', 50), [refreshKey])
+  const [aberto, setAberto] = useState(true)
+  if (!data?.length) return null
+  return (
+    <Card
+      title={<span className="row"><ShieldCheck size={16} /> Pendências de conferência <Badge color="amber">{data.length}</Badge></span>}
+      actions={<button className="btn btn-sm btn-ghost" onClick={() => setAberto(!aberto)}>{aberto ? 'Recolher' : 'Mostrar'}</button>}
+      flush
+    >
+      {aberto && (
+        <>
+          <div className="card-b small muted" style={{ paddingBottom: 0 }}>
+            Intimações e movimentações relevantes ainda não analisadas. As sugestões seguem regras transparentes (sem IA) e o vencimento é <b>sugerido</b>: confira o ato, o rito e o calendário antes de criar o prazo.
+          </div>
+          <table className="table">
+            <thead><tr><th>Data</th><th>Ato / processo</th><th>Sugestões</th><th></th></tr></thead>
+            <tbody>
+              {data.map((p) => (
+                <tr key={p.movement_id}>
+                  <td className="nowrap small">{formatBR(p.data)}<div className="cell-sub">{p.fonte === 'djen' ? 'DJEN (disponibilização)' : p.fonte}</div></td>
+                  <td>
+                    <div className="cell-title">{p.descricao}</div>
+                    <div className="cell-sub">{(p.complemento ?? '').slice(0, 160)}{(p.complemento ?? '').length > 160 ? '…' : ''}</div>
+                    <button className="link small mono" onClick={() => go({ page: 'processo', id: p.process_id, tab: 'movimentos' })}>{formatCnj(p.numero_cnj)}</button>
+                    {p.cliente_nome && <span className="small muted"> · {p.cliente_nome}</span>}
+                  </td>
+                  <td>
+                    {!p.sugestoes.length ? <span className="small muted">Nenhum padrão de prazo reconhecido</span> : (
+                      <div className="stack" style={{ gap: 6 }}>
+                        {p.sugestoes.map((s) => (
+                          <div key={s.tipo} className="row wrap" style={{ gap: 6 }}>
+                            <span className="small"><b>{s.titulo}</b>{s.dias ? ` · ${s.dias} dia(s) ${s.contagem === 'uteis' ? 'úteis' : 'corridos'}` : ''}{s.vencimento ? ` · vence ${formatBR(s.vencimento)} (sugerido)` : ''}</span>
+                            <Badge color={s.confianca === 'media' ? 'blue' : 'gray'}>confiança {s.confianca}</Badge>
+                            {!s.evento && (
+                              <button
+                                className="btn btn-sm btn-primary"
+                                onClick={() =>
+                                  onCriar({
+                                    process_id: p.process_id,
+                                    movement_id: p.movement_id,
+                                    titulo: s.titulo,
+                                    tipo: s.tipo,
+                                    prazo_dias: s.dias,
+                                    contagem: s.contagem,
+                                    marcoTipo: s.marcoTipo,
+                                    data_ciencia: s.marco,
+                                    ato_origem: `${formatBR(p.data)} — ${p.descricao}${p.complemento ? ': ' + p.complemento.slice(0, 1500) : ''}\nFundamento sugerido: ${s.baseLegal}`
+                                  })
+                                }
+                              >
+                                Revisar e criar prazo
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </td>
+                  <td className="nowrap">
+                    <button className="btn btn-sm" title="Marcar como analisada sem criar prazo" onClick={async () => { await call('movements.setAnalyzed', p.movement_id, true); toast('Marcada como analisada (não gera prazo).'); reload(); refresh() }}>
+                      Não gera prazo
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+    </Card>
+  )
+}
 
 type Filtro = 'abertos' | 'vencidos' | 'semana' | 'nao_confirmados' | 'cumpridos' | 'cancelados' | 'todos'
 
@@ -14,7 +91,7 @@ export function Prazos({ openKey }: { openKey?: string }) {
   const [filtro, setFiltro] = useState<Filtro>('abertos')
   const [q, setQ] = useState('')
   const dq = useDebounced(q)
-  const [form, setForm] = useState<{ initial?: Deadline } | null>(null)
+  const [form, setForm] = useState<{ initial?: Deadline; prefill?: DeadlinePrefill } | null>(null)
   const [detail, setDetail] = useState<number | null>(null)
   const today = todayLocal()
 
@@ -51,6 +128,8 @@ export function Prazos({ openKey }: { openKey?: string }) {
       <PageHeader title="Central de Prazos" sub="Prazos judiciais com processo vinculado, regra de contagem, confirmação humana, responsável, histórico e evidência de cumprimento.">
         <button className="btn btn-primary" onClick={() => setForm({})}><Plus size={15} /> Novo prazo judicial</button>
       </PageHeader>
+
+      <Pendencias onCriar={(p) => setForm({ prefill: p })} />
 
       <div className="toolbar">
         <div className="segmented" role="group" aria-label="Filtro de prazos">
@@ -103,7 +182,7 @@ export function Prazos({ openKey }: { openKey?: string }) {
         )}
       </Card>
 
-      {form && <DeadlineForm initial={form.initial} onClose={() => setForm(null)} onSaved={() => { reload(); refresh() }} />}
+      {form && <DeadlineForm initial={form.initial} prefill={form.prefill} onClose={() => setForm(null)} onSaved={() => { reload(); refresh() }} />}
       {detail !== null && (
         <DeadlineDetail
           id={detail}

@@ -8,6 +8,7 @@ import { todayLocal, addDays } from '../shared/dates'
 import { formatCnj } from '../shared/cnj'
 import { insertAlerts, markAlertsNotified } from './store/prazos'
 import { getSetting } from './store/core'
+import { contarPendencias } from './store/conferencia'
 import { log } from './services/logger'
 
 export function runAlertCheck(ctx: AppContext, now: Date = new Date()) {
@@ -24,6 +25,17 @@ export function runAlertCheck(ctx: AppContext, now: Date = new Date()) {
     b: addDays(today, 1)
   })
   const cands = buildAlerts({ now, today, deadlines, tasks, events })
+  // Intimações/movimentações relevantes sem análise: um aviso por dia enquanto houver pendências.
+  const pend = contarPendencias(db)
+  if (pend > 0)
+    cands.push({
+      chave: `conferencia:${today}`,
+      ref_tipo: 'sistema',
+      ref_id: null,
+      nivel: 'aviso',
+      titulo: `${pend} intimação(ões)/movimentação(ões) aguardando conferência`,
+      mensagem: 'Revise as pendências na Central de Prazos: confirme o prazo sugerido ou marque que não gera prazo.'
+    })
   const inserted = insertAlerts(db, cands)
   if (!inserted.length) return { novos: 0 }
 

@@ -61,6 +61,7 @@ export interface DeadlinePrefill {
   data_ciencia?: string | null
   prazo_dias?: number | null
   contagem?: 'uteis' | 'corridos'
+  marcoTipo?: 'dia_do_comeco' | 'disponibilizacao_dje'
 }
 
 export function DeadlineForm({ initial, prefill, onClose, onSaved }: { initial?: Deadline; prefill?: DeadlinePrefill; onClose: () => void; onSaved: (d: Deadline) => void }) {
@@ -81,7 +82,7 @@ export function DeadlineForm({ initial, prefill, onClose, onSaved }: { initial?:
     prioridade: initial?.prioridade ?? 'normal',
     observacoes: initial?.observacoes ?? ''
   })
-  const [calc, setCalc] = useState({ marcoTipo: 'dia_do_comeco' as 'dia_do_comeco' | 'disponibilizacao_dje', emDobro: false, justicaFederal: false, aplicarRecesso: true })
+  const [calc, setCalc] = useState({ marcoTipo: (prefill?.marcoTipo ?? 'dia_do_comeco') as 'dia_do_comeco' | 'disponibilizacao_dje', emDobro: false, justicaFederal: false, aplicarRecesso: true })
   const [result, setResult] = useState<DeadlineCalcResult | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const [dup, setDup] = useState<string | null>(null)
