@@ -277,3 +277,26 @@ Os testes unitários cobrem:
 2. Com o primeiro critério, 1.161 números seriam pré-marcados, porque petições citam muita jurisprudência. Agora a pré-marcação usa planilha, nome de arquivo e frequência relativa na pasta: 120 números.
 3. Linhas repetidas na planilha, de um cliente com vários processos, eram descartadas. Agora somam.
 4. "MPF" era sugerido como nome do cliente na pasta do MPF.
+
+## Colar lista de processos (03/11/2026)
+
+Lê listas copiadas da tela pelo próprio advogado: painel do PJe (TRF), consulta por OAB do e-SAJ, tabela do eproc e PJe-JT de 1º e 2º grau. Nenhum sistema do tribunal é acessado.
+
+| Suite | Resultado |
+|---|---|
+| Unitários | **101/101**, sendo 7 novos em `tests/unit/listaProcessos.test.ts` com listas fictícias nos 5 formatos |
+| E2E em modo de desenvolvimento | **27/27**, com o novo T29: colar, revisar o cliente, cadastrar, audiência na agenda e colar de novo sem duplicar |
+
+**Lista real do usuário (só contagens):**
+- **Leitura:** 70 processos lidos por inteiro (13 PJe/TRF3, 25 e-SAJ, 21 eproc, 11 PJe-JT); nenhum número inválido; todos com classe e órgão.
+- **Cadastro** no banco do Juris Desktop instalado (`%APPDATA%\Juris Desktop\juris.db`), em 03/11/2026, com a mesma rotina do app:
+  - 70 processos;
+  - 33 clientes, 11 deles com mais de um processo;
+  - 3 audiências futuras na agenda;
+  - 26 processos sem cliente: 25 do e-SAJ, cuja lista não traz partes, e 1 em que as duas partes são empresas;
+  - 0 erros.
+- **Cópias de segurança antes da gravação:**
+  - manual: `JurisDesktop-backups\antes-lista-processos-<data>`;
+  - automática da migração: `backups\pre-migracao-v1-para-v3-*.jdbackup`.
+- **Compatibilidade:** a versão 1 instalada (0.1.0) abriu uma **cópia** do banco já migrado e mostrou 70 processos e 33 clientes.
+- **Arquivos temporários** com os dados foram apagados.

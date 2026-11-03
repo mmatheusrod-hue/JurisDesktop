@@ -29,9 +29,10 @@
     "SaaS fases 2–3 (fatia 1): control plane em 127.0.0.1, login/MFA/sessões, escritórios, papéis, integrações cifradas, Google PKCE e QR (simulados), banco por escritório no desktop; 72 unitários e 22 E2E",
     "WhatsApp oficial por escritório (Embedded Signup, webhook assinado, fila/DLQ), atendimento com consentimento, simulador DEMO e funil com gates humanos; QR do Google removido; 82 unitários e 24 E2E",
     "Resumo organizado das intimações por regras (prazos, quem age, se já começou, vencimento sugerido, valores, datas, quesitos, assinatura, fundamentos, texto em parágrafos) + \"Resumir texto colado\" + IA opcional; 89 unitários e 25 E2E",
-    "Importar pasta do escritório (somente leitura, revisão, sem duplicar; leitores PDF/DOCX/XLSX próprios; migração v3 aditiva); 94 unitários e 26 E2E; análise de teste da pasta real em 16 s"
+    "Importar pasta do escritório (somente leitura, revisão, sem duplicar; leitores PDF/DOCX/XLSX próprios; migração v3 aditiva); 94 unitários e 26 E2E; análise de teste da pasta real em 16 s",
+    "Colar lista de processos (PJe, e-SAJ, eproc, PJe-JT) com revisão e sem duplicar; 101 unitários e 27 E2E; 70 processos reais do usuário cadastrados no app instalado (33 clientes, 3 audiências), com backup antes"
   ],
-  "proximaAcao": "Usuário revisar e importar a pasta Serviços na tela \"Importar pasta\"; depois calculadoras próprias, REA das calculadoras Jusfy e Fase 4 do SaaS",
+  "proximaAcao": "Usuário: vincular clientes dos 26 processos sem cliente e revisar/importar a pasta Serviços; depois calculadoras próprias, REA das calculadoras Jusfy e Fase 4 do SaaS",
   "ultimoBuild": {
     "data": "2026-11-02",
     "instalador": "dist/JurisDesktop-Setup-0.2.0.exe",

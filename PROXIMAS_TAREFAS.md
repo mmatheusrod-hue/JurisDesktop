@@ -7,7 +7,7 @@ Concluído: V1 preservada; REA validado e Jusfy investigada (docs/REA); descober
 | 1 | P0 | Varredura real pela OAB do usuário (DJEN de produção) e validação dos números encontrados | — | Usuário autoriza e confere a lista contra a Jusfy | Decisão do usuário | Execução real registrada | **concluído**: 365/365 dias, 118 processos, 15/15 recentes da Jusfy encontrados (docs/RESULTADOS_TESTES.md) |
 | 2 | P0 | Várias OABs por perfil | store/core, Descoberta, Configurações | Cada OAB varrida e monitorada | — | unit + E2E | pendente |
 | 3 | P0 | Pendência de conferência automática de prazos a partir de publicações e movimentações relevantes | store/conferencia, scheduler, Prazos | Pendência criada com fundamento e confiança; nunca vira prazo sem confirmação | — | unit + E2E (T20) | **concluído** no código (`a694487`); falta reconstruir o executável |
-| 4 | P1 | Adicionar vários CNJs de uma vez | Processos | Colar lista e cadastrar com validação | — | E2E | pendente |
+| 4 | P1 | Adicionar vários CNJs de uma vez | Processos | Colar lista e cadastrar com validação | — | E2E | **concluído** em 03/11/2026 (PJe, e-SAJ, eproc, PJe-JT; 70 processos reais cadastrados) |
 | 5 | P1 | Motor de prazos CPP/CLT/JEC/JEF e calendários por tribunal | shared/prazos | Regras parametrizadas com testes por rito | Fontes normativas | unit | pendente |
 | 6 | P1 | Catálogo de calculadoras (trabalhista, penal/LEP, aluguel, Price/SAC) com histórico | shared/calculos, Calculadoras | Valores conhecidos em testes | — | unit + E2E | pendente |
 | 7 | P1 | Painel de consultas públicas (CNPJ, índices, câmbio PTAX) com histórico | services, nova tela | Dados reais com fonte e data | — | E2E online | pendente |
@@ -37,3 +37,8 @@ Concluído: V1 preservada; REA validado e Jusfy investigada (docs/REA); descober
 - REA: registrar os campos e resultados de cada calculadora da Jusfy enquanto a assinatura estiver ativa (especificação funcional, sem copiar conteúdo).
 - Conector Jusbrasil com a chave do usuário (precisa da documentação do produto contratado).
 - **Fora de escopo, por decisão registrada:** copiar em massa o banco de modelos ou as APIs internas da Jusfy.
+
+## Pendências de revisão do usuário (03/11/2026)
+- Vincular cliente aos 26 processos sem cliente: 25 do e-SAJ (a lista não traz partes) e 1 com duas empresas.
+- Conferir os clientes sugeridos onde o escritório pode estar no polo passivo; hoje só a ação penal do MPF está nesse polo.
+- Revisar e importar a pasta "Serviços Matheus" na tela "Importar pasta". Ela reaproveita os clientes de mesmo nome, sem duplicar.
