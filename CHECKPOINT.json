@@ -13,9 +13,11 @@
     "Descoberta de processos pela OAB via DJEN (varredura, revisão, importação)",
     "Monitor diário do DJEN",
     "Migração v2 aditiva com backup pré-migração",
-    "Build 0.2.0 testado: 56 unitários, 19 E2E no executável"
+    "Build 0.2.0 testado: 56 unitários, 19 E2E no executável",
+    "Pendências de conferência de prazos (a694487): 57 unitários, 18 E2E em dev; ainda fora do executável",
+    "Varredura real OAB 411056/SP (DJEN produção, 12 meses): 365/365 dias, 555 comunicações, 118 processos, 15/15 recentes da Jusfy encontrados"
   ],
-  "proximaAcao": "PROXIMAS_TAREFAS.md item 1 (varredura real pela OAB, com autorização do usuário) e item 2 (várias OABs)",
+  "proximaAcao": "Resumo organizado de intimações; importar pasta Serviços do usuário; catálogo de calculadoras próprias; Google Agenda (OAuth do usuário); conector Jusbrasil (chave do usuário)",
   "ultimoBuild": {
     "data": "2026-11-02",
     "instalador": "dist/JurisDesktop-Setup-0.2.0.exe",

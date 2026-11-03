@@ -93,4 +93,36 @@ Migração no executável real: a versão 0.2.0 foi aberta sobre uma **cópia** 
 | `dist/JurisDesktop-Setup-0.2.0.exe` | `934daa95d41372969bdef81d3fc9c81dfe13ba4a16de19fb7dd5832f1bf74cc0` |
 | `dist/JurisDesktop-Portable-0.2.0.exe` | `4c606f95758a1e346a1de4609bc257de64bd027a92f03c24fb9fea02a975a2ce` |
 
-**Não testado na V2:** varredura contra o DJEN de produção com a OAB real (aguarda decisão do usuário); instalação do 0.2.0 sobre a V1 instalada (a V1 continua instalada e intacta).
+**Não testado na V2:** instalação do 0.2.0 sobre a V1 instalada (a V1 continua instalada e intacta).
+
+## V2 — incremento: pendências de conferência (commit `a694487`)
+
+| Suite | Resultado |
+|---|---|
+| Checagem de tipos | sem erros |
+| Unitários | **57/57** (novo: intimação com disponibilização em 03/11/2026 e prazo expresso de 15 dias → vencimento sugerido 26/11/2026, considerando o feriado de 20/11) |
+| E2E em modo de desenvolvimento (`out/`), sem os cenários online T16/T17 | **18/18** |
+
+| # | Cenário | Resultado |
+|---|---|---|
+| T20 | Pendências de conferência: a intimação do DJEN simulado aparece na Central de Prazos com a sugestão "Manifestação · 15 dias úteis" contada da disponibilização, e o alerta diário "conferência" é gerado. Nenhum prazo é criado sozinho. "Revisar e criar prazo" abre o formulário pré-preenchido (marco = disponibilização no DJE); o prazo salvo tem o vencimento sugerido, fica "não confirmado" e a pendência sai da lista | ✔ |
+
+Os executáveis 0.2.0 listados acima **não** contêm esse incremento: ainda não foram reconstruídos depois do commit `a694487`.
+
+## V2 — varredura real pela OAB no DJEN de produção (02/11/2026, autorizada pelo usuário)
+
+Ambiente: executável 0.2.0 (`dist/win-unpacked`), com dados isolados em `JurisDesktop-tools/varredura-real/dados-app`, fora do Git. Período: 03/11/2025 a 02/11/2026, uma consulta por dia, intervalo de 3,2 s e duração aproximada de 30 min.
+
+| Métrica | Resultado |
+|---|---|
+| Dias consultados | **365/365 ok**, 0 falhas, nenhum bloqueio 429 sem recuperação |
+| Comunicações da OAB no período | 555 |
+| Processos distintos encontrados | **118** |
+| Por tribunal | TJSP 91 · TRF3 14 · TRT15 12 · TST 1 |
+| Por mês da última comunicação | 2026-10: 37 · 09: 17 · 08: 11 · 07: 14 · 06: 8 · 05: 9 · 04: 5 · 03: 5 · 02: 2 · 01: 4 · 2025-12: 3 · 11: 3 |
+| Conferência com a Jusfy | os **15/15** processos recentes do painel da Jusfy (evidência REA `ev_020450f9…`) foram encontrados pela varredura |
+
+Limites da comparação:
+- A comparação cobre só os 15 processos recentes que o painel da Jusfy exibe, não a carteira inteira dela.
+- Processos sem nenhuma comunicação no DJEN durante o período não aparecem; a cobertura do DJEN é parcial.
+- Este relatório traz apenas contagens. Números de processo, partes e textos ficam somente no banco local de teste.
