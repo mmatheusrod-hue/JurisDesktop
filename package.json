@@ -5,7 +5,7 @@
   "description": "Gestão jurídica local para escritórios de advocacia (Windows). Sem login, dados locais.",
   "main": "out/main/index.js",
   "author": "Juris Desktop",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "private": true,
   "scripts": {
     "build:main": "node scripts/build-main.mjs",
