@@ -1,7 +1,7 @@
 # Licenças e termos de uso
 
 ## Código do Juris Desktop
-Código-fonte próprio, escrito para este projeto. `package.json` declara `UNLICENSED` (todos os direitos reservados ao titular) até que o titular escolha uma licença. Nenhum código, marca, logotipo, texto ou dado de outras plataformas jurídicas foi utilizado; o logotipo e os modelos de documento são originais.
+O código-fonte próprio do JurisDesktop é disponibilizado sob a licença MIT, conforme o arquivo [LICENSE](LICENSE). Componentes de terceiros e dados provenientes de APIs continuam sujeitos às respectivas licenças e termos de uso. A licença MIT não concede direitos sobre dados de terceiros nem dispensa o cumprimento desses termos.
 
 ## Componentes de terceiros embutidos no aplicativo
 Gerado por `npm run licenses` (lista completa com os textos em `build/THIRD_PARTY_LICENSES.txt`, que também é instalado junto do aplicativo em `resources/THIRD_PARTY_LICENSES.txt`).
