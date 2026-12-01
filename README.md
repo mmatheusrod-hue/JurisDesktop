@@ -1,5 +1,13 @@
 # Juris Desktop
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+**Gestão jurídica acessível, local e de código aberto.**
+
+O JurisDesktop busca reduzir barreiras financeiras para profissionais e pequenos escritórios brasileiros, com ferramentas de organização processual e controle de prazos sem assinatura obrigatória. O projeto está em estágio inicial; contribuições e feedback são bem-vindos.
+
+[English overview](README.en.md) · [Como contribuir](CONTRIBUTING.md) · [Segurança](SECURITY.md) · [Roadmap](ROADMAP.md)
+
 Aplicativo jurídico para Windows 10/11, com dados salvos no próprio computador. **Sem login, sem senha e sem assinatura.** Na primeira execução pede apenas o número e a UF da OAB, que identificam o perfil local.
 
 ## O que faz (versão 0.1.0)
@@ -51,4 +59,8 @@ Testar o executável empacotado: `E2E_EXE=dist/win-unpacked/JurisDesktop.exe nod
 - O vencimento calculado é uma sugestão: feriados locais e portarias só são considerados se cadastrados.
 - O sistema reduz o risco de perda de prazo, mas não o elimina; a conferência nos sistemas dos tribunais continua necessária.
 
-Juris Desktop é um software independente, sem relação com outras plataformas jurídicas; não utiliza código, marcas ou dados de terceiros.
+Juris Desktop é um software independente. As dependências e integrações de terceiros estão documentadas em [LICENCAS.md](LICENCAS.md).
+
+## Licença
+
+O código próprio é distribuído sob a [licença MIT](LICENSE). As dependências e fontes externas de dados permanecem sujeitas aos respectivos termos. O armazenamento local não equivale a criptografia do banco; proteja o perfil do Windows e os backups.
